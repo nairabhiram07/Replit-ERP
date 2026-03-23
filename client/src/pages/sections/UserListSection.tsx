@@ -177,91 +177,70 @@ const allDepartments = Array.from(new Set(users.map((u) => u.department)));
 const allTeams = Array.from(new Set(users.map((u) => u.team)));
 const allRoles = Array.from(new Set(users.map((u) => u.role)));
 
-type FilterGroup = "department" | "team" | "role";
-
-interface ActiveFilter {
-  group: FilterGroup;
+const FilterDropdown = ({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: string[];
   value: string;
-}
-
-const FilterChip = ({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
+  onChange: (v: string) => void;
 }) => (
-  <button
-    onClick={onClick}
-    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm whitespace-nowrap border transition-all [font-family:'Inter',Helvetica] ${
-      active
-        ? "bg-[#6100ff] text-white border-[#6100ff] font-medium"
-        : "bg-white text-[#3c3c3c] border-[#dcdfe6] hover:border-[#6100ff] hover:text-[#6100ff]"
-    }`}
-  >
-    {active && (
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="flex-shrink-0">
-        <path d="M2 6L5 9L10 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  <div className="relative">
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={`h-9 pl-3 pr-8 rounded-lg border text-sm appearance-none cursor-pointer outline-none [font-family:'Inter',Helvetica] transition-colors ${
+        value
+          ? "border-[#6100ff] bg-[#f0ebff] text-[#6100ff] font-medium"
+          : "border-[#dcdfe6] bg-white text-[#3c3c3c]"
+      }`}
+    >
+      <option value="">{label}</option>
+      {options.map((o) => (
+        <option key={o} value={o}>{o}</option>
+      ))}
+    </select>
+    <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path
+          d="M3 4.5L6 7.5L9 4.5"
+          stroke={value ? "#6100ff" : "#878787"}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
-    )}
-    {label}
-  </button>
-);
-
-const FilterSection = ({
-  label,
-  items,
-  group,
-  activeFilter,
-  onToggle,
-}: {
-  label: string;
-  items: string[];
-  group: FilterGroup;
-  activeFilter: ActiveFilter | null;
-  onToggle: (group: FilterGroup, value: string) => void;
-}) => (
-  <div className="flex items-center gap-2 flex-wrap">
-    <span className="[font-family:'Inter',Helvetica] font-medium text-[#878787] text-xs uppercase tracking-wide whitespace-nowrap">
-      {label}
-    </span>
-    <div className="w-px h-4 bg-[#dcdfe6]" />
-    {items.map((item) => (
-      <FilterChip
-        key={item}
-        label={item}
-        active={activeFilter?.group === group && activeFilter?.value === item}
-        onClick={() => onToggle(group, item)}
-      />
-    ))}
+    </div>
   </div>
 );
 
 const UserTab = (): JSX.Element => {
   const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] = useState<ActiveFilter | null>(null);
-
-  const handleToggle = (group: FilterGroup, value: string) => {
-    setActiveFilter((prev) =>
-      prev?.group === group && prev?.value === value ? null : { group, value }
-    );
-  };
+  const [filterDept, setFilterDept] = useState("");
+  const [filterTeam, setFilterTeam] = useState("");
+  const [filterRole, setFilterRole] = useState("");
 
   const filtered = users.filter((u) => {
     const matchSearch =
       u.name.toLowerCase().includes(search.toLowerCase()) ||
       u.email.toLowerCase().includes(search.toLowerCase());
-    const matchFilter =
-      !activeFilter ||
-      (activeFilter.group === "department" && u.department === activeFilter.value) ||
-      (activeFilter.group === "team" && u.team === activeFilter.value) ||
-      (activeFilter.group === "role" && u.role === activeFilter.value);
-    return matchSearch && matchFilter;
+    const matchDept = !filterDept || u.department === filterDept;
+    const matchTeam = !filterTeam || u.team === filterTeam;
+    const matchRole = !filterRole || u.role === filterRole;
+    return matchSearch && matchDept && matchTeam && matchRole;
   });
 
-  const hasActiveFilter = activeFilter !== null || search !== "";
+  const hasActiveFilter = search !== "" || filterDept !== "" || filterTeam !== "" || filterRole !== "";
+
+  const clearAll = () => {
+    setSearch("");
+    setFilterDept("");
+    setFilterTeam("");
+    setFilterRole("");
+  };
 
   return (
     <div className="flex flex-col w-full">
@@ -277,63 +256,48 @@ const UserTab = (): JSX.Element => {
         </div>
       </div>
 
-      {/* Search + Add User */}
-      <div className="flex items-center justify-between pb-4 w-full gap-4">
-        <div className="flex w-[312px] h-9 items-center gap-2 px-4 py-2 bg-white rounded-lg border border-solid border-[#dcdfe6] shadow-[0px_1px_2px_#0000000d]">
-          <img
-            className="w-5 h-5 flex-shrink-0"
-            alt="Search"
-            src="/figmaAssets/remix-icons-line-system-search-line.svg"
-          />
+      {/* Search + Dropdowns + Add User — all in one line */}
+      <div className="flex items-center gap-3 pb-6 w-full">
+        {/* Search */}
+        <div className="flex h-9 items-center gap-2 px-3 py-2 bg-white rounded-lg border border-solid border-[#dcdfe6] shadow-[0px_1px_2px_#0000000d] min-w-[220px]">
+          <img className="w-4 h-4 flex-shrink-0" alt="Search" src="/figmaAssets/remix-icons-line-system-search-line.svg" />
           <input
             className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-sm bg-transparent border-none outline-none w-full"
-            placeholder="Search user by name or email..."
+            placeholder="Search by name or email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <Button className="h-auto inline-flex items-center gap-2 px-3 py-1.5 bg-[#4b1c89] hover:bg-[#3d1670] rounded-lg">
+
+        {/* Divider */}
+        <div className="w-px h-6 bg-[#dcdfe6] flex-shrink-0" />
+
+        {/* Dropdowns */}
+        <FilterDropdown label="Department" options={allDepartments} value={filterDept} onChange={setFilterDept} />
+        <FilterDropdown label="Team" options={allTeams} value={filterTeam} onChange={setFilterTeam} />
+        <FilterDropdown label="Role" options={allRoles} value={filterRole} onChange={setFilterRole} />
+
+        {/* Clear */}
+        {hasActiveFilter && (
+          <button
+            onClick={clearAll}
+            className="[font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-sm hover:underline whitespace-nowrap flex items-center gap-1"
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M3 3L11 11M11 3L3 11" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Clear
+          </button>
+        )}
+
+        {/* Spacer + Add User pushed to right */}
+        <div className="flex-1" />
+        <Button className="h-auto inline-flex items-center gap-2 px-3 py-1.5 bg-[#4b1c89] hover:bg-[#3d1670] rounded-lg flex-shrink-0">
           <img className="w-5 h-5" alt="Add" src="/figmaAssets/remix-icons-line-system-add-line.svg" />
           <span className="[font-family:'Inter',Helvetica] font-normal text-white text-sm whitespace-nowrap">
             Add User
           </span>
         </Button>
-      </div>
-
-      {/* Quick Filters */}
-      <div className="flex flex-col gap-3 pb-5 border-b border-[#dcdfe6] mb-5">
-        <FilterSection
-          label="Department"
-          items={allDepartments}
-          group="department"
-          activeFilter={activeFilter}
-          onToggle={handleToggle}
-        />
-        <FilterSection
-          label="Team"
-          items={allTeams}
-          group="team"
-          activeFilter={activeFilter}
-          onToggle={handleToggle}
-        />
-        <FilterSection
-          label="Role"
-          items={allRoles}
-          group="role"
-          activeFilter={activeFilter}
-          onToggle={handleToggle}
-        />
-        {hasActiveFilter && (
-          <button
-            onClick={() => { setActiveFilter(null); setSearch(""); }}
-            className="self-start [font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-xs hover:underline flex items-center gap-1 mt-1"
-          >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-              <path d="M2 2L10 10M10 2L2 10" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            Clear all filters
-          </button>
-        )}
       </div>
 
       {/* Table */}
