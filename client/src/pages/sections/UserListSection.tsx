@@ -173,13 +173,95 @@ const statusConfig = {
   Pending: { bg: "#fef9c3", text: "#854d0e", dot: "#eab308" },
 };
 
+const allDepartments = Array.from(new Set(users.map((u) => u.department)));
+const allTeams = Array.from(new Set(users.map((u) => u.team)));
+const allRoles = Array.from(new Set(users.map((u) => u.role)));
+
+type FilterGroup = "department" | "team" | "role";
+
+interface ActiveFilter {
+  group: FilterGroup;
+  value: string;
+}
+
+const FilterChip = ({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) => (
+  <button
+    onClick={onClick}
+    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm whitespace-nowrap border transition-all [font-family:'Inter',Helvetica] ${
+      active
+        ? "bg-[#6100ff] text-white border-[#6100ff] font-medium"
+        : "bg-white text-[#3c3c3c] border-[#dcdfe6] hover:border-[#6100ff] hover:text-[#6100ff]"
+    }`}
+  >
+    {active && (
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="flex-shrink-0">
+        <path d="M2 6L5 9L10 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    )}
+    {label}
+  </button>
+);
+
+const FilterSection = ({
+  label,
+  items,
+  group,
+  activeFilter,
+  onToggle,
+}: {
+  label: string;
+  items: string[];
+  group: FilterGroup;
+  activeFilter: ActiveFilter | null;
+  onToggle: (group: FilterGroup, value: string) => void;
+}) => (
+  <div className="flex items-center gap-2 flex-wrap">
+    <span className="[font-family:'Inter',Helvetica] font-medium text-[#878787] text-xs uppercase tracking-wide whitespace-nowrap">
+      {label}
+    </span>
+    <div className="w-px h-4 bg-[#dcdfe6]" />
+    {items.map((item) => (
+      <FilterChip
+        key={item}
+        label={item}
+        active={activeFilter?.group === group && activeFilter?.value === item}
+        onClick={() => onToggle(group, item)}
+      />
+    ))}
+  </div>
+);
+
 const UserTab = (): JSX.Element => {
   const [search, setSearch] = useState("");
-  const filtered = users.filter(
-    (u) =>
+  const [activeFilter, setActiveFilter] = useState<ActiveFilter | null>(null);
+
+  const handleToggle = (group: FilterGroup, value: string) => {
+    setActiveFilter((prev) =>
+      prev?.group === group && prev?.value === value ? null : { group, value }
+    );
+  };
+
+  const filtered = users.filter((u) => {
+    const matchSearch =
       u.name.toLowerCase().includes(search.toLowerCase()) ||
-      u.email.toLowerCase().includes(search.toLowerCase())
-  );
+      u.email.toLowerCase().includes(search.toLowerCase());
+    const matchFilter =
+      !activeFilter ||
+      (activeFilter.group === "department" && u.department === activeFilter.value) ||
+      (activeFilter.group === "team" && u.team === activeFilter.value) ||
+      (activeFilter.group === "role" && u.role === activeFilter.value);
+    return matchSearch && matchFilter;
+  });
+
+  const hasActiveFilter = activeFilter !== null || search !== "";
 
   return (
     <div className="flex flex-col w-full">
@@ -190,13 +272,13 @@ const UserTab = (): JSX.Element => {
         </h2>
         <div className="inline-flex items-center justify-center gap-2.5 px-2 py-1 bg-[#eaeaea] rounded-lg">
           <span className="[font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-sm">
-            {users.length}
+            {filtered.length}/{users.length}
           </span>
         </div>
       </div>
 
       {/* Search + Add User */}
-      <div className="flex items-center justify-between pb-6 w-full gap-4">
+      <div className="flex items-center justify-between pb-4 w-full gap-4">
         <div className="flex w-[312px] h-9 items-center gap-2 px-4 py-2 bg-white rounded-lg border border-solid border-[#dcdfe6] shadow-[0px_1px_2px_#0000000d]">
           <img
             className="w-5 h-5 flex-shrink-0"
@@ -216,6 +298,42 @@ const UserTab = (): JSX.Element => {
             Add User
           </span>
         </Button>
+      </div>
+
+      {/* Quick Filters */}
+      <div className="flex flex-col gap-3 pb-5 border-b border-[#dcdfe6] mb-5">
+        <FilterSection
+          label="Department"
+          items={allDepartments}
+          group="department"
+          activeFilter={activeFilter}
+          onToggle={handleToggle}
+        />
+        <FilterSection
+          label="Team"
+          items={allTeams}
+          group="team"
+          activeFilter={activeFilter}
+          onToggle={handleToggle}
+        />
+        <FilterSection
+          label="Role"
+          items={allRoles}
+          group="role"
+          activeFilter={activeFilter}
+          onToggle={handleToggle}
+        />
+        {hasActiveFilter && (
+          <button
+            onClick={() => { setActiveFilter(null); setSearch(""); }}
+            className="self-start [font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-xs hover:underline flex items-center gap-1 mt-1"
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M2 2L10 10M10 2L2 10" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Clear all filters
+          </button>
+        )}
       </div>
 
       {/* Table */}
