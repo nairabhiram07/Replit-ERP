@@ -113,7 +113,7 @@ export const RolesPermissionsSection = (): JSX.Element => {
   );
 
   return (
-    <div className="flex flex-col w-full items-start">
+    <div className="flex flex-col w-full">
       {/* Header */}
       <div className="inline-flex items-center gap-4 px-0 py-6">
         <h2 className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-xl leading-[24px] whitespace-nowrap">

@@ -172,7 +172,7 @@ const users: User[] = [
 ];
 
 const UserTab = (): JSX.Element => (
-  <div className="flex flex-col w-full items-start">
+  <div className="flex flex-col w-full">
     {/* Header: Title + Count */}
     <div className="inline-flex items-center gap-4 px-0 py-6">
       <h2 className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-xl leading-[24px] whitespace-nowrap">
@@ -350,7 +350,7 @@ export const UserListSection = (): JSX.Element => {
   const [activeTab, setActiveTab] = useState("User");
 
   return (
-    <div className="flex flex-col w-full items-start rounded overflow-hidden">
+    <div className="flex flex-col w-full">
       {/* Tab Navigation */}
       <div className="flex items-center relative self-stretch w-full bg-white overflow-x-auto">
         {tabs.map((tab) => (
@@ -377,7 +377,7 @@ export const UserListSection = (): JSX.Element => {
       </div>
 
       {/* Tab Content */}
-      <div className="w-full px-0 pt-0">
+      <div className="w-full px-9 pt-0">
         {activeTab === "User" && <UserTab />}
         {activeTab === "Roles and Permissions" && <RolesPermissionsSection />}
         {activeTab === "Teams" && <TeamsSection />}
