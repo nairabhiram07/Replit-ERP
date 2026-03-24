@@ -1,296 +1,386 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 
 interface TeamMember {
   name: string;
   role: string;
-  avatarInitial?: string;
-  avatarSrc?: string;
+  initials: string;
+  avatarColor: string;
 }
 
 interface Team {
   id: string;
   name: string;
-  description: string;
-  lead: string;
-  leadInitial: string;
+  department: string;
+  departmentColor: string;
+  manager: string;
+  managerInitials: string;
+  managerColor: string;
   membersCount: number;
-  status: "Active" | "Inactive";
   members: TeamMember[];
-  color: string;
 }
 
 const teams: Team[] = [
   {
     id: "1",
-    name: "Head",
-    description: "Executive leadership team",
-    lead: "Abhiram Nair",
-    leadInitial: "A",
-    membersCount: 2,
-    status: "Active",
-    color: "#6100ff",
+    name: "Enterprise Sales",
+    department: "Sales",
+    departmentColor: "#f0ebff",
+    manager: "Sarah Jenkins",
+    managerInitials: "SJ",
+    managerColor: "#c4b5fd",
+    membersCount: 12,
     members: [
-      { name: "Abhiram Nair", role: "CEO", avatarInitial: "A" },
-      { name: "Bella Thompson", role: "Team Lead", avatarInitial: "B" },
+      { name: "Sarah Jenkins", role: "VP of Sales", initials: "SJ", avatarColor: "#c4b5fd" },
+      { name: "Marcus Chen", role: "Sales Director", initials: "MC", avatarColor: "#bfdbfe" },
+      { name: "Alicia Keys", role: "Account Executive", initials: "AK", avatarColor: "#bbf7d0" },
+      { name: "Tom Bradley", role: "Sales Rep", initials: "TB", avatarColor: "#fde68a" },
+      { name: "Lisa Monroe", role: "Sales Rep", initials: "LM", avatarColor: "#fecaca" },
     ],
   },
   {
     id: "2",
-    name: "Sales",
-    description: "Sales and business development",
-    lead: "Ethan Park",
-    leadInitial: "E",
-    membersCount: 5,
-    status: "Active",
-    color: "#0ea5e9",
+    name: "Core Engineering",
+    department: "Engineering",
+    departmentColor: "#e0f2fe",
+    manager: "David Kim",
+    managerInitials: "DK",
+    managerColor: "#bfdbfe",
+    membersCount: 24,
     members: [
-      { name: "Ethan Park", role: "Sales Director", avatarInitial: "E" },
-      { name: "Diana Kim", role: "Project Manager", avatarInitial: "D" },
-      { name: "Bella Thompson", role: "Team Lead", avatarInitial: "B" },
-      { name: "Fiona Chen", role: "Marketing Lead", avatarInitial: "F" },
-      { name: "Carlos Mendoza", role: "Business Executive", avatarInitial: "C" },
+      { name: "David Kim", role: "Engineering Manager", initials: "DK", avatarColor: "#bfdbfe" },
+      { name: "Priya Sharma", role: "Senior Engineer", initials: "PS", avatarColor: "#c4b5fd" },
+      { name: "James O'Brien", role: "Backend Engineer", initials: "JO", avatarColor: "#bbf7d0" },
+      { name: "Yuki Tanaka", role: "Frontend Engineer", initials: "YT", avatarColor: "#fde68a" },
+      { name: "Omar Hassan", role: "DevOps Engineer", initials: "OH", avatarColor: "#fecaca" },
     ],
   },
   {
     id: "3",
-    name: "Pre-Sales",
-    description: "Pre-sales and RFP/RFQ management",
-    lead: "Fiona Chen",
-    leadInitial: "F",
-    membersCount: 4,
-    status: "Active",
-    color: "#22c55e",
+    name: "Product Marketing",
+    department: "Marketing",
+    departmentColor: "#fdf4ff",
+    manager: "Emily Blunt",
+    managerInitials: "EB",
+    managerColor: "#f5d0fe",
+    membersCount: 8,
     members: [
-      { name: "Fiona Chen", role: "Marketing Lead", avatarInitial: "F" },
-      { name: "Gabriel Lee", role: "Financial Analyst", avatarInitial: "G" },
-      { name: "Jasmine Rodriguez", role: "Tech Lead", avatarInitial: "J" },
-      { name: "Karan Singh", role: "Creative Director", avatarInitial: "K" },
+      { name: "Emily Blunt", role: "Marketing Director", initials: "EB", avatarColor: "#f5d0fe" },
+      { name: "Carlos Ruiz", role: "Content Strategist", initials: "CR", avatarColor: "#c4b5fd" },
+      { name: "Nina Patel", role: "Brand Designer", initials: "NP", avatarColor: "#bbf7d0" },
     ],
   },
   {
     id: "4",
-    name: "Operations",
-    description: "Operational excellence and delivery",
-    lead: "Ishaan Patel",
-    leadInitial: "I",
-    membersCount: 3,
-    status: "Active",
-    color: "#f59e0b",
+    name: "Global HR",
+    department: "Human Resources",
+    departmentColor: "#fef9c3",
+    manager: "Michael Scott",
+    managerInitials: "MS",
+    managerColor: "#fde68a",
+    membersCount: 5,
     members: [
-      { name: "Ishaan Patel", role: "Operations Manager", avatarInitial: "I" },
-      { name: "Hannah Martinez", role: "Product Manager", avatarInitial: "H" },
-      { name: "Gabriel Lee", role: "Financial Analyst", avatarInitial: "G" },
+      { name: "Michael Scott", role: "HR Director", initials: "MS", avatarColor: "#fde68a" },
+      { name: "Angela Martin", role: "HR Specialist", initials: "AM", avatarColor: "#c4b5fd" },
+      { name: "Ryan Howard", role: "Recruiter", initials: "RH", avatarColor: "#bfdbfe" },
     ],
   },
   {
     id: "5",
-    name: "Finance",
-    description: "Financial planning and analysis",
-    lead: "Jasmine Rodriguez",
-    leadInitial: "J",
-    membersCount: 3,
-    status: "Active",
-    color: "#ef4444",
+    name: "Financial Planning",
+    department: "Finance",
+    departmentColor: "#f0fdf4",
+    manager: "Oscar Martinez",
+    managerInitials: "OM",
+    managerColor: "#bbf7d0",
+    membersCount: 9,
     members: [
-      { name: "Jasmine Rodriguez", role: "Tech Lead", avatarInitial: "J" },
-      { name: "Karan Singh", role: "Creative Director", avatarInitial: "K" },
-      { name: "Diana Kim", role: "Project Manager", avatarInitial: "D" },
+      { name: "Oscar Martinez", role: "CFO", initials: "OM", avatarColor: "#bbf7d0" },
+      { name: "Diane Foster", role: "Financial Analyst", initials: "DF", avatarColor: "#c4b5fd" },
+      { name: "Kevin Malone", role: "Accountant", initials: "KM", avatarColor: "#fde68a" },
     ],
   },
 ];
 
-const AvatarInitial = ({ initial, color }: { initial: string; color: string }) => (
-  <div
-    className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-medium flex-shrink-0"
-    style={{ backgroundColor: color }}
-  >
-    {initial}
-  </div>
+const Avatar = ({ initials, color, size = "sm" }: { initials: string; color: string; size?: "sm" | "md" | "lg" }) => {
+  const sz = size === "lg" ? "w-10 h-10 text-sm" : size === "md" ? "w-8 h-8 text-xs" : "w-7 h-7 text-xs";
+  return (
+    <div
+      className={`${sz} rounded-full flex items-center justify-center font-semibold flex-shrink-0`}
+      style={{ backgroundColor: color, color: "#3c3c3c" }}
+    >
+      {initials}
+    </div>
+  );
+};
+
+const PeopleIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+    <circle cx="5" cy="4.5" r="2" stroke="#878787" strokeWidth="1.2" />
+    <path d="M1 12c0-2.209 1.791-4 4-4s4 1.791 4 4" stroke="#878787" strokeWidth="1.2" strokeLinecap="round" />
+    <circle cx="10" cy="4.5" r="1.5" stroke="#878787" strokeWidth="1.2" />
+    <path d="M12 12c0-1.657-0.895-3-2-3.5" stroke="#878787" strokeWidth="1.2" strokeLinecap="round" />
+  </svg>
 );
 
 export const TeamsSection = (): JSX.Element => {
-  const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
 
   const filtered = teams.filter(
     (t) =>
-      t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.description.toLowerCase().includes(searchQuery.toLowerCase())
+      t.name.toLowerCase().includes(search.toLowerCase()) ||
+      t.department.toLowerCase().includes(search.toLowerCase()) ||
+      t.manager.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
     <div className="flex flex-col w-full">
       {/* Header */}
-      <div className="inline-flex items-center gap-4 px-0 py-6">
-        <h2 className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-xl leading-[24px] whitespace-nowrap">
-          Teams
-        </h2>
-        <div className="inline-flex items-center justify-center gap-2.5 p-1 bg-[#eaeaea] rounded-lg">
-          <span className="[font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-sm leading-[18.2px] whitespace-nowrap">
-            {teams.length}
-          </span>
+      <div className="flex items-center justify-between py-6">
+        <div className="inline-flex items-center gap-4">
+          <h2 className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-xl leading-[24px]">
+            Teams
+          </h2>
+          <div className="inline-flex items-center px-2 py-1 bg-[#eaeaea] rounded-lg">
+            <span className="[font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-sm">
+              {teams.length} teams
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {/* View toggle */}
+          <div className="flex items-center rounded-lg border border-[#dcdfe6] overflow-hidden bg-white">
+            <button className="flex items-center gap-1.5 px-3 py-2 bg-[#f0ebff] border-r border-[#dcdfe6]">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <rect x="1" y="1" width="5" height="5" rx="1" stroke="#6100ff" strokeWidth="1.3" />
+                <rect x="8" y="1" width="5" height="5" rx="1" stroke="#6100ff" strokeWidth="1.3" />
+                <rect x="1" y="8" width="5" height="5" rx="1" stroke="#6100ff" strokeWidth="1.3" />
+                <rect x="8" y="8" width="5" height="5" rx="1" stroke="#6100ff" strokeWidth="1.3" />
+              </svg>
+              <span className="[font-family:'Inter',Helvetica] text-xs font-medium text-[#6100ff]">Table View</span>
+            </button>
+            <button className="flex items-center gap-1.5 px-3 py-2 hover:bg-[#f6f8fa] transition-colors">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <circle cx="7" cy="2.5" r="1.5" stroke="#878787" strokeWidth="1.2" />
+                <circle cx="2.5" cy="10" r="1.5" stroke="#878787" strokeWidth="1.2" />
+                <circle cx="11.5" cy="10" r="1.5" stroke="#878787" strokeWidth="1.2" />
+                <path d="M7 4V6.5L2.5 8.5M7 6.5L11.5 8.5" stroke="#878787" strokeWidth="1.2" strokeLinecap="round" />
+              </svg>
+              <span className="[font-family:'Inter',Helvetica] text-xs font-medium text-[#878787]">Hierarchy</span>
+            </button>
+          </div>
+
+          {/* Create Team button */}
+          <button className="flex items-center gap-1.5 px-3 py-2 bg-[#4b1c89] hover:bg-[#3d1670] text-white rounded-lg transition-colors [font-family:'Inter',Helvetica] text-sm font-normal">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M7 2V12M2 7H12" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Create Team
+          </button>
         </div>
       </div>
 
-      {/* Search + Add Team */}
-      <div className="flex items-center justify-between pb-6 w-full">
-        <div className="flex w-[312px] h-9 items-center gap-2 px-4 py-2 bg-white rounded-lg border border-solid border-[#dcdfe6] shadow-[0px_1px_2px_#0000000d,0px_4px_4px_#0000000a,0px_9px_6px_#00000008,0px_17px_7px_#00000003]">
-          <img className="w-6 h-6 flex-shrink-0" alt="Search" src="/figmaAssets/remix-icons-line-system-search-line.svg" />
+      {/* Search */}
+      <div className="flex items-center gap-3 pb-5 justify-between">
+        <div className="flex h-9 items-center gap-2 px-3 py-2 bg-white rounded-lg border border-[#dcdfe6] shadow-[0px_1px_2px_#0000000d] w-[312px]">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <circle cx="7" cy="7" r="5" stroke="#878787" strokeWidth="1.4" />
+            <path d="M11 11L14 14" stroke="#878787" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
           <input
             className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-sm bg-transparent border-none outline-none w-full"
-            placeholder="Search teams..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search teams, departments..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <Button className="h-auto inline-flex items-center gap-[9px] px-3 py-1.5 bg-[#4b1c89] hover:bg-[#3d1670] rounded-lg shadow-[0px_0px_1px_#0000000d,0px_2px_2px_#0000000a,0px_4px_3px_#00000008,0px_8px_3px_#00000003]">
-          <img className="w-6 h-6" alt="Add" src="/figmaAssets/remix-icons-line-system-add-line.svg" />
-          <span className="[font-family:'Inter',Helvetica] font-normal text-white text-base text-center tracking-[0.16px] leading-4 whitespace-nowrap">
-            Add Team
-          </span>
-        </Button>
+        <button className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#dcdfe6] bg-white text-[#878787] hover:text-[#111] hover:border-[#6100ff] transition-colors">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+            <path d="M2 12.5H13M2 7.5H13M2 2.5H13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            <circle cx="5" cy="7.5" r="1.5" fill="white" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        </button>
       </div>
 
-      {/* Team cards grid */}
-      <div className="w-full grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((team) => {
-          const isExpanded = expandedTeam === team.id;
-          return (
+      {/* Table + side panel wrapper */}
+      <div className="relative flex w-full gap-0 rounded-xl border border-[#dcdfe6] overflow-hidden bg-white">
+
+        {/* ── TABLE ── */}
+        <div className={`flex-1 min-w-0 transition-all ${selectedTeam ? "opacity-60 pointer-events-none" : ""}`}>
+          {/* Table header */}
+          <div className="grid grid-cols-[2fr_1.5fr_2fr_1fr_1fr] border-b border-[#dcdfe6] bg-[#f6f8fa] px-5 py-3">
+            {["Team Name", "Department", "Manager", "Members", "Actions"].map((col) => (
+              <div key={col} className="[font-family:'Inter',Helvetica] font-medium text-[#878787] text-xs uppercase tracking-wide">
+                {col}
+              </div>
+            ))}
+          </div>
+
+          {/* Rows */}
+          {filtered.map((team, idx) => (
             <div
               key={team.id}
-              className="bg-white rounded-lg border border-[#dcdfe6] overflow-hidden flex flex-col"
+              onClick={() => setSelectedTeam(team)}
+              className={`grid grid-cols-[2fr_1.5fr_2fr_1fr_1fr] items-center px-5 py-4 cursor-pointer transition-colors hover:bg-[#f9f8fd] ${
+                idx < filtered.length - 1 ? "border-b border-[#dcdfe6]" : ""
+              } ${selectedTeam?.id === team.id ? "bg-[#f0ebff]" : "bg-white"}`}
             >
-              {/* Card header */}
-              <div className="flex items-center gap-3 px-5 py-4 border-b border-[#dcdfe6]">
-                <div
-                  className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 text-white font-semibold text-base"
-                  style={{ backgroundColor: team.color }}
-                >
-                  {team.name[0]}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="[font-family:'Inter',Helvetica] font-semibold text-[#111111] text-sm truncate">
-                    {team.name}
-                  </div>
-                  <div className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs mt-0.5 truncate">
-                    {team.description}
-                  </div>
-                </div>
-                <div
-                  className={`inline-flex items-center gap-1 px-1.5 py-1 rounded flex-shrink-0 ${
-                    team.status === "Active" ? "bg-[#63ffa9]" : "bg-[#f1f2f5]"
-                  }`}
-                >
-                  <span
-                    className={`[font-family:'Inter',Helvetica] font-normal text-xs ${
-                      team.status === "Active" ? "text-[#39654d]" : "text-[#2f3948]"
-                    }`}
-                  >
-                    {team.status}
-                  </span>
-                </div>
+              {/* Team Name */}
+              <div className="[font-family:'Inter',Helvetica] font-semibold text-[#111111] text-sm">
+                {team.name}
               </div>
 
-              {/* Stats row */}
-              <div className="flex items-center px-5 py-3 gap-4 border-b border-[#dcdfe6] bg-[#f9f8fd]">
-                <div className="flex items-center gap-2">
-                  <img className="w-4 h-4" alt="Users" src="/figmaAssets/user-line.svg" />
-                  <span className="[font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-xs">
-                    {team.membersCount} members
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 flex items-center justify-center">
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                      <circle cx="7" cy="4" r="2.5" stroke="#878787" strokeWidth="1.2" />
-                      <path d="M2 12c0-2.761 2.239-5 5-5s5 2.239 5 5" stroke="#878787" strokeWidth="1.2" strokeLinecap="round" />
-                    </svg>
-                  </div>
-                  <span className="[font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-xs">
-                    Lead: {team.lead}
-                  </span>
-                </div>
-              </div>
-
-              {/* Members preview */}
-              <div className="px-5 py-3">
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="flex -space-x-2">
-                    {team.members.slice(0, 4).map((member, i) => (
-                      <div
-                        key={i}
-                        className="w-7 h-7 rounded-full border-2 border-white flex items-center justify-center text-white text-xs font-medium"
-                        style={{ backgroundColor: ["#6100ff", "#0ea5e9", "#22c55e", "#f59e0b", "#ef4444"][i % 5] }}
-                        title={member.name}
-                      >
-                        {member.name[0]}
-                      </div>
-                    ))}
-                    {team.membersCount > 4 && (
-                      <div className="w-7 h-7 rounded-full border-2 border-white bg-[#eaeaea] flex items-center justify-center text-[#3c3c3c] text-xs font-medium">
-                        +{team.membersCount - 4}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Expand/collapse */}
-                <button
-                  onClick={() => setExpandedTeam(isExpanded ? null : team.id)}
-                  className="[font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-xs hover:underline flex items-center gap-1"
+              {/* Department */}
+              <div>
+                <span
+                  className="inline-flex items-center px-2.5 py-1 rounded-full text-xs [font-family:'Inter',Helvetica] font-medium text-[#3c3c3c]"
+                  style={{ backgroundColor: team.departmentColor }}
                 >
-                  {isExpanded ? "Hide members" : "View all members"}
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 12 12"
-                    fill="none"
-                    className={`transition-transform ${isExpanded ? "rotate-180" : ""}`}
-                  >
-                    <path d="M3 4.5L6 7.5L9 4.5" stroke="#6100ff" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-
-                {isExpanded && (
-                  <div className="mt-3 flex flex-col gap-2">
-                    {team.members.map((member, i) => (
-                      <div key={i} className="flex items-center gap-3 py-1.5">
-                        <div
-                          className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-medium flex-shrink-0"
-                          style={{ backgroundColor: ["#6100ff", "#0ea5e9", "#22c55e", "#f59e0b", "#ef4444"][i % 5] }}
-                        >
-                          {member.name[0]}
-                        </div>
-                        <div>
-                          <div className="[font-family:'Inter',Helvetica] font-normal text-[#111111] text-xs">
-                            {member.name}
-                          </div>
-                          <div className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs">
-                            {member.role}
-                          </div>
-                        </div>
-                        {member.name === team.lead && (
-                          <span className="ml-auto text-xs bg-[#f0ebff] text-[#6100ff] px-1.5 py-0.5 rounded">Lead</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                  {team.department}
+                </span>
               </div>
 
-              {/* Card footer */}
-              <div className="flex items-center gap-3 px-5 py-3 border-t border-[#dcdfe6] mt-auto">
+              {/* Manager */}
+              <div className="flex items-center gap-2">
+                <Avatar initials={team.managerInitials} color={team.managerColor} size="sm" />
+                <span className="[font-family:'Inter',Helvetica] font-normal text-[#111111] text-sm">
+                  {team.manager}
+                </span>
+              </div>
+
+              {/* Members */}
+              <div className="flex items-center gap-1.5">
+                <PeopleIcon />
+                <span className="[font-family:'Inter',Helvetica] font-normal text-[#111111] text-sm">
+                  {team.membersCount}
+                </span>
+              </div>
+
+              {/* Actions */}
+              <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
                 <button className="[font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-sm hover:underline">
                   Edit
                 </button>
+                <span className="text-[#dcdfe6]">|</span>
                 <button className="[font-family:'Inter',Helvetica] font-normal text-[#ef4444] text-sm hover:underline">
                   Delete
                 </button>
               </div>
             </div>
-          );
-        })}
+          ))}
+
+          {filtered.length === 0 && (
+            <div className="py-12 text-center [font-family:'Inter',Helvetica] text-[#878787] text-sm">
+              No teams found.
+            </div>
+          )}
+        </div>
+
+        {/* ── SIDE PANEL ── */}
+        {selectedTeam && (
+          <div className="w-[320px] flex-shrink-0 border-l border-[#dcdfe6] flex flex-col bg-white">
+            {/* Panel header */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#dcdfe6]">
+              <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111111] text-base">
+                Team Details
+              </span>
+              <button
+                onClick={() => setSelectedTeam(null)}
+                className="w-7 h-7 flex items-center justify-center rounded-lg text-[#878787] hover:text-[#111] hover:bg-[#f6f8fa] transition-colors"
+              >
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <path d="M3 3L11 11M11 3L3 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-5 py-5 flex flex-col gap-5">
+              {/* Team name + badges */}
+              <div>
+                <h3 className="[font-family:'Inter',Helvetica] font-bold text-[#111111] text-xl mb-2">
+                  {selectedTeam.name}
+                </h3>
+                <div className="flex items-center gap-2">
+                  <span
+                    className="inline-flex items-center px-2.5 py-1 rounded-full text-xs [font-family:'Inter',Helvetica] font-medium text-[#3c3c3c]"
+                    style={{ backgroundColor: selectedTeam.departmentColor }}
+                  >
+                    {selectedTeam.department}
+                  </span>
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs [font-family:'Inter',Helvetica] font-medium text-[#3c3c3c] bg-[#f0f0f0]">
+                    {selectedTeam.membersCount} Members
+                  </span>
+                </div>
+              </div>
+
+              {/* Manager */}
+              <div className="flex items-center gap-2">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <circle cx="7" cy="7" r="6" stroke="#878787" strokeWidth="1.3" />
+                  <circle cx="7" cy="7" r="2" stroke="#878787" strokeWidth="1.3" />
+                </svg>
+                <span className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-sm">
+                  Managed by{" "}
+                  <span className="font-semibold text-[#111111]">{selectedTeam.manager}</span>
+                </span>
+              </div>
+
+              {/* Action buttons */}
+              <div className="flex gap-2">
+                <button className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-[#4b1c89] hover:bg-[#3d1670] text-white rounded-lg [font-family:'Inter',Helvetica] text-sm font-medium transition-colors">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <circle cx="6" cy="5" r="3" stroke="white" strokeWidth="1.3" />
+                    <path d="M1 13c0-2.761 2.239-5 5-5" stroke="white" strokeWidth="1.3" strokeLinecap="round" />
+                    <path d="M11 9V13M9 11H13" stroke="white" strokeWidth="1.3" strokeLinecap="round" />
+                  </svg>
+                  Add Member
+                </button>
+                <button className="flex-1 flex items-center justify-center gap-1.5 py-2.5 border border-[#dcdfe6] bg-white hover:bg-[#f6f8fa] text-[#3c3c3c] rounded-lg [font-family:'Inter',Helvetica] text-sm font-medium transition-colors">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <path d="M2 10L9 3L11 5L4 12H2V10Z" stroke="#3c3c3c" strokeWidth="1.3" strokeLinejoin="round" />
+                  </svg>
+                  Edit Team
+                </button>
+              </div>
+
+              {/* Member list */}
+              <div>
+                <div className="[font-family:'Inter',Helvetica] font-semibold text-[#878787] text-xs uppercase tracking-widest mb-3">
+                  Team Members
+                </div>
+                <div className="flex flex-col gap-1">
+                  {selectedTeam.members.map((member, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center gap-3 py-2.5 px-3 rounded-lg hover:bg-[#f9f8fd] transition-colors"
+                    >
+                      <Avatar initials={member.initials} color={member.avatarColor} size="md" />
+                      <div className="flex-1 min-w-0">
+                        <div className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-sm truncate">
+                          {member.name}
+                        </div>
+                        <div className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs">
+                          {member.role}
+                        </div>
+                      </div>
+                      {member.name === selectedTeam.manager && (
+                        <span className="text-xs bg-[#f0ebff] text-[#6100ff] px-1.5 py-0.5 rounded [font-family:'Inter',Helvetica] font-medium flex-shrink-0">
+                          Lead
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                  {selectedTeam.membersCount > selectedTeam.members.length && (
+                    <button className="mt-1 [font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-xs hover:underline text-center py-1">
+                      +{selectedTeam.membersCount - selectedTeam.members.length} more members
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
