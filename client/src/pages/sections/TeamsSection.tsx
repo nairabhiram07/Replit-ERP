@@ -203,11 +203,11 @@ export const TeamsSection = (): JSX.Element => {
         </button>
       </div>
 
-      {/* Table + side panel wrapper */}
-      <div className="relative flex w-full gap-0 rounded-xl border border-[#dcdfe6] overflow-hidden bg-white">
+      {/* Table */}
+      <div className="relative w-full rounded-xl border border-[#dcdfe6] overflow-hidden bg-white">
 
         {/* ── TABLE ── */}
-        <div className={`flex-1 min-w-0 transition-all ${selectedTeam ? "opacity-60 pointer-events-none" : ""}`}>
+        <div className="w-full">
           {/* Table header */}
           <div className="grid grid-cols-[2fr_1.5fr_2fr_1fr_1fr] border-b border-[#dcdfe6] bg-[#f6f8fa] px-5 py-3">
             {["Team Name", "Department", "Manager", "Members", "Actions"].map((col) => (
@@ -276,12 +276,21 @@ export const TeamsSection = (): JSX.Element => {
             </div>
           )}
         </div>
+      </div>
 
-        {/* ── SIDE PANEL ── */}
-        {selectedTeam && (
-          <div className="w-[320px] flex-shrink-0 border-l border-[#dcdfe6] flex flex-col bg-white">
-            {/* Panel header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#dcdfe6]">
+      {/* ── FIXED DRAWER OVERLAY ── */}
+      {selectedTeam && (
+        <>
+          {/* Backdrop — dims everything behind the drawer */}
+          <div
+            className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]"
+            onClick={() => setSelectedTeam(null)}
+          />
+
+          {/* Drawer — slides in from the right edge of the viewport */}
+          <div className="fixed top-0 right-0 z-50 h-full w-[360px] bg-white shadow-2xl flex flex-col border-l border-[#dcdfe6]">
+            {/* Drawer header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#dcdfe6]">
               <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111111] text-base">
                 Team Details
               </span>
@@ -295,10 +304,11 @@ export const TeamsSection = (): JSX.Element => {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-5 flex flex-col gap-5">
+            {/* Drawer body */}
+            <div className="flex-1 overflow-y-auto px-6 py-6 flex flex-col gap-5">
               {/* Team name + badges */}
               <div>
-                <h3 className="[font-family:'Inter',Helvetica] font-bold text-[#111111] text-xl mb-2">
+                <h3 className="[font-family:'Inter',Helvetica] font-bold text-[#111111] text-2xl mb-3">
                   {selectedTeam.name}
                 </h3>
                 <div className="flex items-center gap-2">
@@ -327,7 +337,7 @@ export const TeamsSection = (): JSX.Element => {
               </div>
 
               {/* Action buttons */}
-              <div className="flex gap-2">
+              <div className="flex gap-3">
                 <button className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-[#4b1c89] hover:bg-[#3d1670] text-white rounded-lg [font-family:'Inter',Helvetica] text-sm font-medium transition-colors">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                     <circle cx="6" cy="5" r="3" stroke="white" strokeWidth="1.3" />
@@ -343,6 +353,9 @@ export const TeamsSection = (): JSX.Element => {
                   Edit Team
                 </button>
               </div>
+
+              {/* Divider */}
+              <div className="border-t border-[#dcdfe6]" />
 
               {/* Member list */}
               <div>
@@ -372,7 +385,7 @@ export const TeamsSection = (): JSX.Element => {
                     </div>
                   ))}
                   {selectedTeam.membersCount > selectedTeam.members.length && (
-                    <button className="mt-1 [font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-xs hover:underline text-center py-1">
+                    <button className="mt-2 [font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-xs hover:underline text-center py-1">
                       +{selectedTeam.membersCount - selectedTeam.members.length} more members
                     </button>
                   )}
@@ -380,8 +393,8 @@ export const TeamsSection = (): JSX.Element => {
               </div>
             </div>
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 };
