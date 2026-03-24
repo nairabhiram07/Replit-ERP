@@ -169,77 +169,118 @@ const moduleColors: Record<Module, string> = {
 const allModules: Module[] = ["Users", "Roles", "Teams", "RFP", "RFQ", "Finance", "Project", "System"];
 const allActions: ActionType[] = ["Created", "Updated", "Deleted", "Approved", "Rejected", "Login", "Logout"];
 
+const AuditFilterDropdown = ({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: string[];
+  value: string;
+  onChange: (v: string) => void;
+}) => (
+  <div className="relative">
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={`h-9 pl-3 pr-8 rounded-lg border text-sm appearance-none cursor-pointer outline-none [font-family:'Inter',Helvetica] transition-colors ${
+        value
+          ? "border-[#6100ff] bg-[#f0ebff] text-[#6100ff] font-medium"
+          : "border-[#dcdfe6] bg-white text-[#3c3c3c]"
+      }`}
+    >
+      <option value="">{label}</option>
+      {options.map((o) => (
+        <option key={o} value={o}>{o}</option>
+      ))}
+    </select>
+    <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path
+          d="M3 4.5L6 7.5L9 4.5"
+          stroke={value ? "#6100ff" : "#878787"}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  </div>
+);
+
 export const AuditLogSection = (): JSX.Element => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterModule, setFilterModule] = useState<Module | "All">("All");
-  const [filterAction, setFilterAction] = useState<ActionType | "All">("All");
+  const [filterModule, setFilterModule] = useState("");
+  const [filterAction, setFilterAction] = useState("");
+
+  const hasActiveFilter = searchQuery !== "" || filterModule !== "" || filterAction !== "";
+
+  const clearAll = () => { setSearchQuery(""); setFilterModule(""); setFilterAction(""); };
 
   const filtered = auditLogs.filter((log) => {
     const matchSearch =
       log.user.toLowerCase().includes(searchQuery.toLowerCase()) ||
       log.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchModule = filterModule === "All" || log.module === filterModule;
-    const matchAction = filterAction === "All" || log.action === filterAction;
+    const matchModule = !filterModule || log.module === filterModule;
+    const matchAction = !filterAction || log.action === filterAction;
     return matchSearch && matchModule && matchAction;
   });
 
   return (
     <div className="flex flex-col w-full">
       {/* Header */}
-      <div className="inline-flex items-center gap-4 px-0 py-6">
+      <div className="inline-flex items-center gap-4 py-6">
         <h2 className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-xl leading-[24px] whitespace-nowrap">
           Audit Log
         </h2>
-        <div className="inline-flex items-center justify-center gap-2.5 p-1 bg-[#eaeaea] rounded-lg">
-          <span className="[font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-sm leading-[18.2px] whitespace-nowrap">
-            {filtered.length}
+        <div className="inline-flex items-center justify-center gap-2.5 px-2 py-1 bg-[#eaeaea] rounded-lg">
+          <span className="[font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-sm whitespace-nowrap">
+            {filtered.length}/{auditLogs.length}
           </span>
         </div>
       </div>
 
-      {/* Filters row */}
-      <div className="flex items-center gap-3 pb-6 w-full flex-wrap">
+      {/* Filters row — same style as Users page */}
+      <div className="flex items-center gap-3 pb-6 w-full">
         {/* Search */}
-        <div className="flex w-[260px] h-9 items-center gap-2 px-4 py-2 bg-white rounded-lg border border-solid border-[#dcdfe6] shadow-[0px_1px_2px_#0000000d]">
-          <img className="w-5 h-5 flex-shrink-0" alt="Search" src="/figmaAssets/remix-icons-line-system-search-line.svg" />
+        <div className="flex h-9 items-center gap-2 px-3 py-2 bg-white rounded-lg border border-solid border-[#dcdfe6] shadow-[0px_1px_2px_#0000000d] min-w-[220px]">
+          <img className="w-4 h-4 flex-shrink-0" alt="Search" src="/figmaAssets/remix-icons-line-system-search-line.svg" />
           <input
             className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-sm bg-transparent border-none outline-none w-full"
-            placeholder="Search logs..."
+            placeholder="Search by user or description..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
 
-        {/* Module filter */}
-        <select
-          className="h-9 px-3 py-2 bg-white rounded-lg border border-[#dcdfe6] [font-family:'Inter',Helvetica] text-sm text-[#3c3c3c] outline-none cursor-pointer"
+        {/* Divider */}
+        <div className="w-px h-6 bg-[#dcdfe6] flex-shrink-0" />
+
+        {/* Dropdowns */}
+        <AuditFilterDropdown
+          label="Module"
+          options={allModules}
           value={filterModule}
-          onChange={(e) => setFilterModule(e.target.value as Module | "All")}
-        >
-          <option value="All">All Modules</option>
-          {allModules.map((m) => (
-            <option key={m} value={m}>{m}</option>
-          ))}
-        </select>
-
-        {/* Action filter */}
-        <select
-          className="h-9 px-3 py-2 bg-white rounded-lg border border-[#dcdfe6] [font-family:'Inter',Helvetica] text-sm text-[#3c3c3c] outline-none cursor-pointer"
+          onChange={setFilterModule}
+        />
+        <AuditFilterDropdown
+          label="Action"
+          options={allActions}
           value={filterAction}
-          onChange={(e) => setFilterAction(e.target.value as ActionType | "All")}
-        >
-          <option value="All">All Actions</option>
-          {allActions.map((a) => (
-            <option key={a} value={a}>{a}</option>
-          ))}
-        </select>
+          onChange={setFilterAction}
+        />
 
-        {(filterModule !== "All" || filterAction !== "All" || searchQuery) && (
+        {/* Clear */}
+        {hasActiveFilter && (
           <button
-            onClick={() => { setSearchQuery(""); setFilterModule("All"); setFilterAction("All"); }}
-            className="[font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-sm hover:underline"
+            onClick={clearAll}
+            className="[font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-sm hover:underline whitespace-nowrap flex items-center gap-1"
           >
-            Clear filters
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M3 3L11 11M11 3L3 11" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Clear
           </button>
         )}
       </div>
