@@ -12,6 +12,7 @@ import { RolesPermissionsSection } from "./RolesPermissionsSection";
 import { TeamsSection } from "./TeamsSection";
 import { HierarchySection } from "./HierarchySection";
 import { AuditLogSection } from "./AuditLogSection";
+import { InviteUserModal } from "./InviteUserModal";
 
 const tabs = [
   { label: "User", icon: "/figmaAssets/user-line.svg", alt: "User line" },
@@ -222,6 +223,7 @@ const UserTab = (): JSX.Element => {
   const [filterDept, setFilterDept] = useState("");
   const [filterTeam, setFilterTeam] = useState("");
   const [filterRole, setFilterRole] = useState("");
+  const [showInviteModal, setShowInviteModal] = useState(false);
 
   const filtered = users.filter((u) => {
     const matchSearch =
@@ -292,7 +294,10 @@ const UserTab = (): JSX.Element => {
 
         {/* Spacer + Add User pushed to right */}
         <div className="flex-1" />
-        <Button className="h-auto inline-flex items-center gap-2 px-3 py-1.5 bg-[#4b1c89] hover:bg-[#3d1670] rounded-lg flex-shrink-0">
+        <Button
+          onClick={() => setShowInviteModal(true)}
+          className="h-auto inline-flex items-center gap-2 px-3 py-1.5 bg-[#4b1c89] hover:bg-[#3d1670] rounded-lg flex-shrink-0"
+        >
           <img className="w-5 h-5" alt="Add" src="/figmaAssets/remix-icons-line-system-add-line.svg" />
           <span className="[font-family:'Inter',Helvetica] font-normal text-white text-sm whitespace-nowrap">
             Add User
@@ -427,6 +432,8 @@ const UserTab = (): JSX.Element => {
           </TableBody>
         </Table>
       </div>
+
+      <InviteUserModal open={showInviteModal} onClose={() => setShowInviteModal(false)} />
     </div>
   );
 };
