@@ -361,37 +361,47 @@ const CreateDelegationModal = ({ open, forUser, onClose, onConfirm }: CreateDele
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={handleClose} />
-      <div className="relative bg-white rounded-2xl shadow-2xl w-[560px] max-h-[92vh] overflow-y-auto z-10">
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-[520px] max-h-[90vh] flex flex-col z-10">
+
         {/* Modal header */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4">
-          <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111111] text-lg">Create Delegation</span>
-          <button onClick={handleClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#f6f8fa] text-[#878787] hover:text-[#111111] transition-colors">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path d="M3 3L13 13M13 3L3 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-[#f1f2f5]">
+          <div>
+            <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111111] text-base">Create Delegation</span>
+            {forUser && (
+              <p className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs mt-0.5">
+                Delegating authority from <span className="text-[#6100ff] font-medium">{forUser.name}</span>
+              </p>
+            )}
+          </div>
+          <button onClick={handleClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#f6f8fa] text-[#878787] hover:text-[#111111] transition-colors flex-shrink-0">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M2 2L12 12M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </button>
         </div>
 
-        <div className="px-6 pb-6 flex flex-col gap-5">
+        {/* Scrollable body */}
+        <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-5">
+
           {/* Security warning */}
-          <div className="flex gap-3 px-4 py-3 bg-[#fffbeb] border border-[#fde68a] rounded-xl">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="flex-shrink-0 mt-0.5">
+          <div className="flex gap-3 px-4 py-3.5 bg-[#fffbeb] border border-[#fde68a] rounded-xl">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" className="flex-shrink-0 mt-0.5">
               <path d="M10 2L2 17H18L10 2Z" stroke="#d97706" strokeWidth="1.5" strokeLinejoin="round" />
               <path d="M10 8V12" stroke="#d97706" strokeWidth="1.5" strokeLinecap="round" />
               <circle cx="10" cy="14.5" r="0.75" fill="#d97706" />
             </svg>
             <div>
               <p className="[font-family:'Inter',Helvetica] font-semibold text-[#b45309] text-sm">Security Warning</p>
-              <p className="[font-family:'Inter',Helvetica] font-normal text-[#b45309] text-sm mt-0.5 leading-relaxed">
-                This user will act on your behalf. Any actions taken by the delegatee during this period will carry your level of authorization. Ensure you trust the selected user.
+              <p className="[font-family:'Inter',Helvetica] font-normal text-[#92400e] text-xs mt-0.5 leading-relaxed">
+                This user will act on your behalf. Any actions taken by the delegatee will carry your level of authorization. Ensure you trust the selected user.
               </p>
             </div>
           </div>
 
           {/* Delegate To */}
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             <label className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-sm">
               Delegate To <span className="text-[#ef4444]">*</span>
             </label>
@@ -412,46 +422,45 @@ const CreateDelegationModal = ({ open, forUser, onClose, onConfirm }: CreateDele
             </div>
           </div>
 
-          {/* Scope + Max Approval Limit */}
-          <div className="flex gap-6 items-start">
-            <div className="flex flex-col gap-2">
-              <label className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-sm">Scope</label>
-              <div className="flex items-center gap-5">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <div
-                    onClick={() => setScope("own")}
-                    className={`w-4 h-4 rounded-full border-2 flex items-center justify-center cursor-pointer ${scope === "own" ? "border-[#6100ff]" : "border-[#dcdfe6]"}`}
-                  >
-                    {scope === "own" && <div className="w-2 h-2 rounded-full bg-[#6100ff]" />}
+          {/* Scope */}
+          <div className="flex flex-col gap-2">
+            <label className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-sm">Scope</label>
+            <div className="grid grid-cols-2 gap-3">
+              {(["own", "team"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setScope(s)}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-colors ${
+                    scope === s ? "border-[#6100ff] bg-[#f0ebff]" : "border-[#dcdfe6] bg-white hover:border-[#c4b5fd]"
+                  }`}
+                >
+                  <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${scope === s ? "border-[#6100ff]" : "border-[#dcdfe6]"}`}>
+                    {scope === s && <div className="w-2 h-2 rounded-full bg-[#6100ff]" />}
                   </div>
-                  <span className="[font-family:'Inter',Helvetica] font-normal text-[#111111] text-sm">Own Data Only</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <div
-                    onClick={() => setScope("team")}
-                    className={`w-4 h-4 rounded-full border-2 flex items-center justify-center cursor-pointer ${scope === "team" ? "border-[#6100ff]" : "border-[#dcdfe6]"}`}
-                  >
-                    {scope === "team" && <div className="w-2 h-2 rounded-full bg-[#6100ff]" />}
-                  </div>
-                  <span className="[font-family:'Inter',Helvetica] font-normal text-[#111111] text-sm">Team / Department</span>
-                </label>
-              </div>
+                  <span className={`[font-family:'Inter',Helvetica] font-medium text-sm ${scope === s ? "text-[#6100ff]" : "text-[#3c3c3c]"}`}>
+                    {s === "own" ? "Own Data Only" : "Team / Department"}
+                  </span>
+                </button>
+              ))}
             </div>
-            <div className="flex flex-col gap-2 flex-1">
-              <label className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-sm">
-                Max Approval Limit <span className="text-[#878787] font-normal">(Optional)</span>
-              </label>
-              <div className="flex items-center h-10 rounded-lg border border-[#dcdfe6] overflow-hidden bg-white focus-within:border-[#6100ff] transition-colors">
-                <span className="px-3 [font-family:'Inter',Helvetica] text-sm text-[#878787] border-r border-[#dcdfe6] h-full flex items-center bg-[#f6f8fa]">$</span>
-                <input
-                  type="number"
-                  placeholder="e.g. 50000"
-                  value={maxLimit}
-                  onChange={(e) => setMaxLimit(e.target.value)}
-                  className="flex-1 px-3 [font-family:'Inter',Helvetica] text-sm text-[#111111] bg-transparent border-none outline-none"
-                />
-                <span className="px-3 [font-family:'Inter',Helvetica] text-sm text-[#878787] border-l border-[#dcdfe6] h-full flex items-center bg-[#f6f8fa]">USD</span>
-              </div>
+          </div>
+
+          {/* Max Approval Limit */}
+          <div className="flex flex-col gap-1.5">
+            <label className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-sm">
+              Max Approval Limit <span className="text-[#878787] font-normal text-xs">(Optional)</span>
+            </label>
+            <div className="flex items-center h-10 rounded-lg border border-[#dcdfe6] overflow-hidden bg-white focus-within:border-[#6100ff] transition-colors">
+              <span className="px-3 [font-family:'Inter',Helvetica] text-sm text-[#878787] border-r border-[#dcdfe6] h-full flex items-center bg-[#f6f8fa] select-none">$</span>
+              <input
+                type="number"
+                placeholder="e.g. 50000"
+                value={maxLimit}
+                onChange={(e) => setMaxLimit(e.target.value)}
+                className="flex-1 px-3 [font-family:'Inter',Helvetica] text-sm text-[#111111] bg-transparent border-none outline-none"
+              />
+              <span className="px-3 [font-family:'Inter',Helvetica] text-sm text-[#878787] border-l border-[#dcdfe6] h-full flex items-center bg-[#f6f8fa] select-none">USD</span>
             </div>
           </div>
 
@@ -460,7 +469,7 @@ const CreateDelegationModal = ({ open, forUser, onClose, onConfirm }: CreateDele
             <label className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-sm">
               Permissions <span className="text-[#ef4444]">*</span>
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5">
               {PERMISSION_OPTIONS.map((perm) => {
                 const checked = perms.includes(perm.id);
                 return (
@@ -468,71 +477,63 @@ const CreateDelegationModal = ({ open, forUser, onClose, onConfirm }: CreateDele
                     key={perm.id}
                     type="button"
                     onClick={() => togglePerm(perm.id)}
-                    className={`flex items-start gap-3 p-3 rounded-xl border text-left transition-colors ${
+                    className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-colors ${
                       checked ? "border-[#6100ff] bg-[#f0ebff]" : "border-[#dcdfe6] bg-white hover:border-[#c4b5fd]"
                     }`}
                   >
                     <div className={`w-4 h-4 mt-0.5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${checked ? "border-[#6100ff] bg-[#6100ff]" : "border-[#dcdfe6]"}`}>
                       {checked && (
-                        <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-                          <path d="M1 4L3.5 6.5L9 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
+                          <path d="M1 3.5L3 5.5L8 1" stroke="white" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       )}
                     </div>
                     <div>
-                      <p className={`[font-family:'Inter',Helvetica] font-medium text-sm ${checked ? "text-[#6100ff]" : "text-[#111111]"}`}>{perm.label}</p>
-                      <p className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs mt-0.5">{perm.desc}</p>
+                      <p className={`[font-family:'Inter',Helvetica] font-medium text-sm leading-tight ${checked ? "text-[#6100ff]" : "text-[#111111]"}`}>{perm.label}</p>
+                      <p className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs mt-0.5 leading-snug">{perm.desc}</p>
                     </div>
                   </button>
                 );
               })}
             </div>
             {permError && (
-              <p className="[font-family:'Inter',Helvetica] font-normal text-[#ef4444] text-sm">Please select at least one permission.</p>
+              <p className="[font-family:'Inter',Helvetica] font-normal text-[#ef4444] text-xs mt-0.5">Please select at least one permission.</p>
             )}
           </div>
 
           {/* Duration */}
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             <label className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-sm">
               Duration <span className="text-[#ef4444]">*</span>
             </label>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 h-10 px-3 bg-white rounded-lg border border-[#dcdfe6] flex-1 focus-within:border-[#6100ff] transition-colors">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="flex-shrink-0 text-[#878787]">
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 h-10 px-3 bg-white rounded-lg border border-[#dcdfe6] flex-1 focus-within:border-[#6100ff] transition-colors min-w-0">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="flex-shrink-0 text-[#878787]">
                   <rect x="1" y="3" width="14" height="12" rx="2" stroke="currentColor" strokeWidth="1.3" />
                   <path d="M1 7H15" stroke="currentColor" strokeWidth="1.3" />
                   <path d="M5 1V4M11 1V4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
                 </svg>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="flex-1 [font-family:'Inter',Helvetica] text-sm text-[#6100ff] bg-transparent border-none outline-none"
-                />
+                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)}
+                  className="w-full [font-family:'Inter',Helvetica] text-sm text-[#6100ff] bg-transparent border-none outline-none min-w-0" />
               </div>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="flex-shrink-0 text-[#878787]">
-                <path d="M3 8H13M10 5L13 8L10 11" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+              <svg width="16" height="10" viewBox="0 0 16 10" fill="none" className="flex-shrink-0">
+                <path d="M1 5H15M11 1L15 5L11 9" stroke="#878787" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <div className="flex items-center gap-2 h-10 px-3 bg-white rounded-lg border border-[#dcdfe6] flex-1 focus-within:border-[#6100ff] transition-colors">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="flex-shrink-0 text-[#878787]">
+              <div className="flex items-center gap-2 h-10 px-3 bg-white rounded-lg border border-[#dcdfe6] flex-1 focus-within:border-[#6100ff] transition-colors min-w-0">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="flex-shrink-0 text-[#878787]">
                   <rect x="1" y="3" width="14" height="12" rx="2" stroke="currentColor" strokeWidth="1.3" />
                   <path d="M1 7H15" stroke="currentColor" strokeWidth="1.3" />
                   <path d="M5 1V4M11 1V4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
                 </svg>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="flex-1 [font-family:'Inter',Helvetica] text-sm text-[#6100ff] bg-transparent border-none outline-none"
-                />
+                <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)}
+                  className="w-full [font-family:'Inter',Helvetica] text-sm text-[#6100ff] bg-transparent border-none outline-none min-w-0" />
               </div>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#dcdfe6]">
+        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#f1f2f5]">
           <button
             onClick={handleClose}
             className="px-5 py-2 rounded-lg border border-[#dcdfe6] [font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-sm hover:bg-[#f6f8fa] transition-colors"
@@ -542,8 +543,8 @@ const CreateDelegationModal = ({ open, forUser, onClose, onConfirm }: CreateDele
           <button
             onClick={handleSubmit}
             disabled={!canSubmit}
-            className={`px-5 py-2 rounded-lg [font-family:'Inter',Helvetica] font-normal text-sm transition-colors ${
-              canSubmit ? "bg-[#6100ff] hover:bg-[#4b1c89] text-white" : "bg-[#dcdfe6] text-[#878787] cursor-not-allowed"
+            className={`px-5 py-2 rounded-lg [font-family:'Inter',Helvetica] font-medium text-sm transition-colors ${
+              canSubmit ? "bg-[#6100ff] hover:bg-[#4b1c89] text-white" : "bg-[#f1f2f5] text-[#b0b0b0] cursor-not-allowed"
             }`}
           >
             Create Delegation
@@ -627,32 +628,31 @@ const UserDetailPanel = ({ user, onClose, onDelegate }: UserDetailPanelProps): J
           </div>
 
           {/* Basic Information */}
-          <div className="px-6 pb-4">
-            <p className="[font-family:'Inter',Helvetica] font-medium text-[#878787] text-xs uppercase tracking-wider mb-3">Basic Information</p>
-            <div className="rounded-xl border border-[#dcdfe6] overflow-hidden">
-              <div className="grid grid-cols-2 divide-x divide-[#dcdfe6]">
-                <div className="p-4">
-                  <p className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs mb-1">Email Address</p>
-                  <p className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-sm break-all">{user.email}</p>
-                </div>
-                <div className="p-4">
-                  <p className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs mb-1">Manager</p>
-                  <p className={`[font-family:'Inter',Helvetica] font-medium text-sm ${user.manager !== "—" ? "text-[#6100ff]" : "text-[#878787]"}`}>
-                    {user.manager}
-                  </p>
-                </div>
+          <div className="px-6 pb-5">
+            <p className="[font-family:'Inter',Helvetica] font-medium text-[#878787] text-xs uppercase tracking-wider mb-4">Basic Information</p>
+            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+              <div>
+                <p className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs mb-1">Email Address</p>
+                <p className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-sm break-all leading-snug">{user.email}</p>
               </div>
-              <div className="grid grid-cols-2 divide-x divide-[#dcdfe6] border-t border-[#dcdfe6]">
-                <div className="p-4">
-                  <p className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs mb-1">Department</p>
-                  <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111111] text-sm">{user.department}</p>
-                </div>
-                <div className="p-4">
-                  <p className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs mb-1">Team</p>
-                  <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111111] text-sm">{user.team}</p>
-                </div>
+              <div>
+                <p className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs mb-1">Manager</p>
+                <p className={`[font-family:'Inter',Helvetica] font-medium text-sm ${user.manager !== "—" ? "text-[#6100ff]" : "text-[#878787]"}`}>
+                  {user.manager}
+                </p>
+              </div>
+              <div>
+                <p className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs mb-1">Department</p>
+                <p className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-sm">{user.department}</p>
+              </div>
+              <div>
+                <p className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs mb-1">Team</p>
+                <span className="inline-flex items-center px-2 py-0.5 bg-[#f0ebff] rounded-md [font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-xs">
+                  {user.team}
+                </span>
               </div>
             </div>
+            <div className="mt-5 h-px bg-[#f1f2f5]" />
           </div>
 
           {/* Delegation banner */}
@@ -698,74 +698,6 @@ const UserDetailPanel = ({ user, onClose, onDelegate }: UserDetailPanelProps): J
                 >
                   Delegate Authority
                 </button>
-              </div>
-            )}
-          </div>
-
-          {/* Delegated Roles / Capability Summary */}
-          <div className="px-6 pb-4">
-            <div className="flex items-center justify-between mb-3">
-              <p className="[font-family:'Inter',Helvetica] font-medium text-[#878787] text-xs uppercase tracking-wider">
-                {user.delegation ? "Delegated Roles & Permissions" : "Capability Summary"}
-              </p>
-              <button className="[font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-xs hover:underline">View All Permissions</button>
-            </div>
-
-            {user.delegation ? (
-              /* Delegated roles view */
-              <div className="rounded-xl border border-[#6100ff]/20 bg-[#f0ebff] p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <path d="M2 7H12M8 3L12 7L8 11" stroke="#6100ff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span className="[font-family:'Inter',Helvetica] font-semibold text-[#6100ff] text-sm">Delegated: {user.delegation.role}</span>
-                </div>
-                <p className="[font-family:'Inter',Helvetica] font-normal text-[#4b1c89] text-xs mb-3">
-                  Active {user.delegation.startDate} → {user.delegation.endDate}
-                </p>
-                <div className="flex flex-col gap-1.5">
-                  {user.delegation.permissions.map((p) => (
-                    <div key={p} className="flex items-center gap-2">
-                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                        <path d="M2 6L4.5 8.5L10 3" stroke="#6100ff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      <span className="[font-family:'Inter',Helvetica] font-normal text-[#4b1c89] text-sm">{p}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              /* Regular can-do / cannot-do */
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] p-3">
-                  <p className="[font-family:'Inter',Helvetica] font-semibold text-[#166534] text-xs mb-2">✓ CAN DO:</p>
-                  <div className="flex flex-col gap-1.5">
-                    {user.canDo.map((item) => (
-                      <div key={item} className="flex items-start gap-1.5">
-                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="flex-shrink-0 mt-0.5">
-                          <path d="M2 6L4.5 8.5L10 3" stroke="#22c55e" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                        <span className="[font-family:'Inter',Helvetica] font-normal text-[#166534] text-xs">{item}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className={`rounded-xl bg-[#fef2f2] border border-[#fecaca] p-3 ${user.cannotDo.length === 0 ? "opacity-40" : ""}`}>
-                  <p className="[font-family:'Inter',Helvetica] font-semibold text-[#991b1b] text-xs mb-2">✕ CANNOT DO:</p>
-                  <div className="flex flex-col gap-1.5">
-                    {user.cannotDo.length === 0
-                      ? <span className="[font-family:'Inter',Helvetica] font-normal text-[#991b1b] text-xs">No restrictions</span>
-                      : user.cannotDo.map((item) => (
-                        <div key={item} className="flex items-start gap-1.5">
-                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="flex-shrink-0 mt-0.5">
-                            <path d="M2 2L10 10M10 2L2 10" stroke="#ef4444" strokeWidth="1.3" strokeLinecap="round" />
-                          </svg>
-                          <span className="[font-family:'Inter',Helvetica] font-normal text-[#991b1b] text-xs">{item}</span>
-                        </div>
-                      ))
-                    }
-                  </div>
-                </div>
               </div>
             )}
           </div>
