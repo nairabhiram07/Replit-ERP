@@ -430,64 +430,127 @@ const CreateTeamModal = ({ open, onClose }: { open: boolean; onClose: () => void
   );
 };
 
+const allDepts = Array.from(new Set(teams.map((t) => t.department)));
+const allManagers = Array.from(new Set(teams.map((t) => t.manager)));
+
+const TeamFilterDropdown = ({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: string[];
+  value: string;
+  onChange: (v: string) => void;
+}) => (
+  <div className="relative">
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={`h-9 pl-3 pr-8 rounded-lg border text-sm appearance-none cursor-pointer outline-none [font-family:'Inter',Helvetica] transition-colors ${
+        value
+          ? "border-[#6100ff] bg-[#f0ebff] text-[#6100ff] font-medium"
+          : "border-[#dcdfe6] bg-white text-[#3c3c3c]"
+      }`}
+    >
+      <option value="">{label}</option>
+      {options.map((o) => (
+        <option key={o} value={o}>{o}</option>
+      ))}
+    </select>
+    <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path
+          d="M3 4.5L6 7.5L9 4.5"
+          stroke={value ? "#6100ff" : "#878787"}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  </div>
+);
+
 export const TeamsSection = (): JSX.Element => {
   const [search, setSearch] = useState("");
+  const [filterDept, setFilterDept] = useState("");
+  const [filterManager, setFilterManager] = useState("");
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
-  const filtered = teams.filter(
-    (t) =>
+  const hasActiveFilter = search !== "" || filterDept !== "" || filterManager !== "";
+
+  const clearAll = () => { setSearch(""); setFilterDept(""); setFilterManager(""); };
+
+  const filtered = teams.filter((t) => {
+    const matchSearch =
       t.name.toLowerCase().includes(search.toLowerCase()) ||
       t.department.toLowerCase().includes(search.toLowerCase()) ||
-      t.manager.toLowerCase().includes(search.toLowerCase())
-  );
+      t.manager.toLowerCase().includes(search.toLowerCase());
+    const matchDept = !filterDept || t.department === filterDept;
+    const matchManager = !filterManager || t.manager === filterManager;
+    return matchSearch && matchDept && matchManager;
+  });
 
   return (
     <div className="flex flex-col w-full">
       {/* Header */}
-      <div className="flex items-center justify-between py-6">
-        <div className="inline-flex items-center gap-4">
-          <h2 className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-xl leading-[24px]">
-            Teams
-          </h2>
-          <div className="inline-flex items-center px-2 py-1 bg-[#eaeaea] rounded-lg">
-            <span className="[font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-sm">
-              {teams.length} teams
-            </span>
-          </div>
+      <div className="inline-flex items-center gap-4 py-6">
+        <h2 className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-xl leading-[24px]">
+          Teams
+        </h2>
+        <div className="inline-flex items-center px-2 py-1 bg-[#eaeaea] rounded-lg">
+          <span className="[font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-sm">
+            {teams.length} teams
+          </span>
         </div>
-
-        {/* Create Team button */}
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="flex items-center gap-1.5 px-3 py-2 bg-[#4b1c89] hover:bg-[#3d1670] text-white rounded-lg transition-colors [font-family:'Inter',Helvetica] text-sm font-normal"
-        >
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-            <path d="M7 2V12M2 7H12" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          Create Team
-        </button>
       </div>
 
-      {/* Search */}
-      <div className="flex items-center gap-3 pb-5 justify-between">
-        <div className="flex h-9 items-center gap-2 px-3 py-2 bg-white rounded-lg border border-[#dcdfe6] shadow-[0px_1px_2px_#0000000d] w-[312px]">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <circle cx="7" cy="7" r="5" stroke="#878787" strokeWidth="1.4" />
-            <path d="M11 11L14 14" stroke="#878787" strokeWidth="1.4" strokeLinecap="round" />
-          </svg>
+      {/* Search + Filters + Create Team — single line matching Users page */}
+      <div className="flex items-center gap-3 pb-6 w-full">
+        {/* Search */}
+        <div className="flex h-9 items-center gap-2 px-3 py-2 bg-white rounded-lg border border-solid border-[#dcdfe6] shadow-[0px_1px_2px_#0000000d] min-w-[220px]">
+          <img className="w-4 h-4 flex-shrink-0" alt="Search" src="/figmaAssets/remix-icons-line-system-search-line.svg" />
           <input
             className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-sm bg-transparent border-none outline-none w-full"
-            placeholder="Search teams, departments..."
+            placeholder="Search by team or manager..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <button className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#dcdfe6] bg-white text-[#878787] hover:text-[#111] hover:border-[#6100ff] transition-colors">
-          <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
-            <path d="M2 12.5H13M2 7.5H13M2 2.5H13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            <circle cx="5" cy="7.5" r="1.5" fill="white" stroke="currentColor" strokeWidth="1.2" />
+
+        {/* Divider */}
+        <div className="w-px h-6 bg-[#dcdfe6] flex-shrink-0" />
+
+        {/* Dropdowns */}
+        <TeamFilterDropdown label="Department" options={allDepts} value={filterDept} onChange={setFilterDept} />
+        <TeamFilterDropdown label="Manager" options={allManagers} value={filterManager} onChange={setFilterManager} />
+
+        {/* Clear */}
+        {hasActiveFilter && (
+          <button
+            onClick={clearAll}
+            className="[font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-sm hover:underline whitespace-nowrap flex items-center gap-1"
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M3 3L11 11M11 3L3 11" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Clear
+          </button>
+        )}
+
+        {/* Spacer + Create Team pushed to right */}
+        <div className="flex-1" />
+        <button
+          onClick={() => setShowCreateModal(true)}
+          className="h-auto inline-flex items-center gap-2 px-3 py-1.5 bg-[#4b1c89] hover:bg-[#3d1670] text-white rounded-lg transition-colors [font-family:'Inter',Helvetica] text-sm font-normal flex-shrink-0"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <path d="M9 3V15M3 9H15" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
+          Create Team
         </button>
       </div>
 
