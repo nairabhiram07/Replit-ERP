@@ -83,7 +83,7 @@ const stageChipClass = "px-2.5 py-0.5 rounded-full border border-[#dcdfe6] text-
 const Toggle = ({ on, onChange }: { on: boolean; onChange: () => void }) => (
   <button
     onClick={(e) => { e.stopPropagation(); onChange(); }}
-    className={`relative w-10 h-6 rounded-full transition-colors flex-shrink-0 ${on ? "bg-[#2563eb]" : "bg-[#dcdfe6]"}`}
+    className={`relative w-10 h-6 rounded-full transition-colors flex-shrink-0 ${on ? "bg-[#6100ff]" : "bg-[#dcdfe6]"}`}
   >
     <span
       className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${on ? "translate-x-4" : "translate-x-0"}`}
@@ -143,15 +143,23 @@ export const RolesPermissionsSection = (): JSX.Element => {
   return (
     <div className="flex flex-col w-full">
       {/* Header */}
-      <div className="inline-flex items-center gap-4 py-6">
-        <h2 className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-xl leading-[24px]">
-          Roles &amp; Permissions
-        </h2>
-        <div className="inline-flex items-center px-2 py-1 bg-[#eaeaea] rounded-lg">
-          <span className="[font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-sm">
-            {roles.length} roles
-          </span>
+      <div className="flex items-center justify-between py-6">
+        <div className="inline-flex items-center gap-4">
+          <h2 className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-xl leading-[24px]">
+            Roles &amp; Permissions
+          </h2>
+          <div className="inline-flex items-center px-2 py-1 bg-[#eaeaea] rounded-lg">
+            <span className="[font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-sm">
+              {roles.length} roles
+            </span>
+          </div>
         </div>
+        <button className="h-auto inline-flex items-center gap-2 px-3 py-1.5 bg-[#4b1c89] hover:bg-[#3d1670] text-white rounded-lg transition-colors [font-family:'Inter',Helvetica] text-sm font-normal">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <path d="M9 3V15M3 9H15" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          Add Role
+        </button>
       </div>
 
       {/* Three-column layout */}
@@ -185,12 +193,13 @@ export const RolesPermissionsSection = (): JSX.Element => {
                   onClick={() => setSelectedRoleId(role.id)}
                   className={`w-full text-left px-4 py-3 border-l-2 transition-colors ${
                     isActive
-                      ? "border-l-[#2563eb] bg-[#eff6ff]"
+                      ? "border-l-[#6100ff] bg-[#f0ebff]"
                       : "border-l-transparent hover:bg-[#f6f8fa]"
                   }`}
                 >
-                  <div className={`[font-family:'Inter',Helvetica] font-medium text-sm ${isActive ? "text-[#2563eb]" : "text-[#111111]"}`}>
-                    ★ {role.name}
+                  <div className={`[font-family:'Inter',Helvetica] font-medium text-sm flex items-center gap-1.5 ${isActive ? "text-[#6100ff]" : "text-[#111111]"}`}>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#6100ff] flex-shrink-0" />}
+                    {role.name}
                   </div>
                   <div className="[font-family:'Inter',Helvetica] font-normal text-[#878787] text-xs mt-0.5 line-clamp-2">
                     {role.description}
@@ -202,7 +211,7 @@ export const RolesPermissionsSection = (): JSX.Element => {
 
           {/* Create New Role */}
           <div className="p-3 border-t border-[#dcdfe6]">
-            <button className="w-full flex items-center justify-center gap-1.5 py-2 [font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-sm hover:text-[#2563eb] transition-colors">
+            <button className="w-full flex items-center justify-center gap-1.5 py-2 [font-family:'Inter',Helvetica] font-normal text-[#3c3c3c] text-sm hover:text-[#6100ff] transition-colors">
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                 <path d="M7 2V12M2 7H12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
@@ -223,7 +232,7 @@ export const RolesPermissionsSection = (): JSX.Element => {
                 {roles.find((r) => r.id === selectedRoleId)?.description}
               </span>
             </div>
-            <span className="[font-family:'Inter',Helvetica] font-normal text-[#2563eb] text-xs underline cursor-pointer">
+            <span className="[font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-xs underline cursor-pointer">
               {totalEnabled} capabilities enabled
             </span>
           </div>
@@ -247,7 +256,7 @@ export const RolesPermissionsSection = (): JSX.Element => {
             <div className="flex items-center gap-4">
               {["Scope", "Stage", "Assignment"].map((opt, i) => (
                 <label key={opt} className="flex items-center gap-1.5 cursor-pointer">
-                  <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${i === 0 ? "border-[#111] bg-[#111]" : "border-[#dcdfe6]"}`}>
+                  <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${i === 0 ? "border-[#6100ff] bg-[#6100ff]" : "border-[#dcdfe6]"}`}>
                     {i === 0 && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                   </div>
                   <span className="[font-family:'Inter',Helvetica] text-xs text-[#3c3c3c]">{opt}</span>
@@ -284,7 +293,7 @@ export const RolesPermissionsSection = (): JSX.Element => {
                         onClick={() => openPanel(cap)}
                         className={`flex items-center gap-4 px-5 py-3.5 cursor-pointer transition-colors border-l-2 ${
                           isSelected
-                            ? "bg-[#eff6ff] border-l-[#2563eb]"
+                            ? "bg-[#f0ebff] border-l-[#6100ff]"
                             : "border-l-transparent hover:bg-[#f9f8fd]"
                         } ${idx < mod.capabilities.length - 1 ? "border-b border-[#f0f0f0]" : ""}`}
                       >
@@ -346,7 +355,7 @@ export const RolesPermissionsSection = (): JSX.Element => {
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="flex-shrink-0">
                           <path
                             d={isSelected ? "M6 4L10 8L6 12" : "M6 4L10 8L6 12"}
-                            stroke={isSelected ? "#2563eb" : "#9ca3af"}
+                            stroke={isSelected ? "#6100ff" : "#9ca3af"}
                             strokeWidth="1.5"
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -392,14 +401,14 @@ export const RolesPermissionsSection = (): JSX.Element => {
               </div>
 
               {/* Effect preview */}
-              <div className="bg-[#1e2433] rounded-lg p-3">
+              <div className="bg-[#1a1035] rounded-lg p-3">
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <circle cx="6" cy="6" r="5" stroke="#60a5fa" strokeWidth="1.2" />
-                    <path d="M6 5V8" stroke="#60a5fa" strokeWidth="1.2" strokeLinecap="round" />
-                    <circle cx="6" cy="3.5" r="0.5" fill="#60a5fa" />
+                    <circle cx="6" cy="6" r="5" stroke="#a78bfa" strokeWidth="1.2" />
+                    <path d="M6 5V8" stroke="#a78bfa" strokeWidth="1.2" strokeLinecap="round" />
+                    <circle cx="6" cy="3.5" r="0.5" fill="#a78bfa" />
                   </svg>
-                  <span className="[font-family:'Inter',Helvetica] font-medium text-[#60a5fa] text-xs uppercase tracking-wide">
+                  <span className="[font-family:'Inter',Helvetica] font-medium text-[#a78bfa] text-xs uppercase tracking-wide">
                     Effect Preview
                   </span>
                 </div>
@@ -432,8 +441,8 @@ export const RolesPermissionsSection = (): JSX.Element => {
                       }}
                       className={`px-3 py-2 rounded-lg border text-sm [font-family:'Inter',Helvetica] transition-colors ${
                         panelCap.scope === s
-                          ? "border-[#2563eb] bg-[#eff6ff] text-[#2563eb] font-medium"
-                          : "border-[#dcdfe6] bg-white text-[#3c3c3c] hover:border-[#2563eb]"
+                          ? "border-[#6100ff] bg-[#f0ebff] text-[#6100ff] font-medium"
+                          : "border-[#dcdfe6] bg-white text-[#3c3c3c] hover:border-[#6100ff]"
                       }`}
                     >
                       {s}
@@ -469,8 +478,8 @@ export const RolesPermissionsSection = (): JSX.Element => {
                         }}
                         className={`px-3 py-1 rounded-full border text-xs [font-family:'Inter',Helvetica] transition-colors ${
                           active
-                            ? "border-[#2563eb] bg-[#eff6ff] text-[#2563eb] font-medium"
-                            : "border-[#dcdfe6] bg-white text-[#3c3c3c] hover:border-[#2563eb]"
+                            ? "border-[#6100ff] bg-[#f0ebff] text-[#6100ff] font-medium"
+                            : "border-[#dcdfe6] bg-white text-[#3c3c3c] hover:border-[#6100ff]"
                         }`}
                       >
                         {s}
@@ -504,14 +513,14 @@ export const RolesPermissionsSection = (): JSX.Element => {
                         }}
                         className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors ${
                           isSelected
-                            ? "border-[#2563eb] bg-[#eff6ff]"
-                            : "border-[#dcdfe6] bg-white hover:border-[#bfdbfe]"
+                            ? "border-[#6100ff] bg-[#f0ebff]"
+                            : "border-[#dcdfe6] bg-white hover:border-[#d4bbff]"
                         }`}
                       >
-                        <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${isSelected ? "border-[#2563eb]" : "border-[#dcdfe6]"}`}>
-                          {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-[#2563eb]" />}
+                        <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${isSelected ? "border-[#6100ff]" : "border-[#dcdfe6]"}`}>
+                          {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-[#6100ff]" />}
                         </div>
-                        <span className={`[font-family:'Inter',Helvetica] text-xs ${isSelected ? "text-[#2563eb] font-medium" : "text-[#3c3c3c]"}`}>
+                        <span className={`[font-family:'Inter',Helvetica] text-xs ${isSelected ? "text-[#6100ff] font-medium" : "text-[#3c3c3c]"}`}>
                           {a}
                         </span>
                       </label>
@@ -521,9 +530,9 @@ export const RolesPermissionsSection = (): JSX.Element => {
               </div>
 
               {/* Advanced conditional logic */}
-              <button className="flex items-center gap-1.5 [font-family:'Inter',Helvetica] font-normal text-[#2563eb] text-xs hover:underline">
+              <button className="flex items-center gap-1.5 [font-family:'Inter',Helvetica] font-normal text-[#6100ff] text-xs hover:underline">
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                  <path d="M6 2V10M2 6H10" stroke="#2563eb" strokeWidth="1.5" strokeLinecap="round" />
+                  <path d="M6 2V10M2 6H10" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
                 Add Advanced Conditional Logic
               </button>
@@ -542,7 +551,7 @@ export const RolesPermissionsSection = (): JSX.Element => {
               </button>
               <button
                 onClick={closePanel}
-                className="px-4 py-1.5 bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-sm [font-family:'Inter',Helvetica] font-medium rounded-lg transition-colors"
+                className="px-4 py-1.5 bg-[#6100ff] hover:bg-[#4b1c89] text-white text-sm [font-family:'Inter',Helvetica] font-medium rounded-lg transition-colors"
               >
                 Done
               </button>
