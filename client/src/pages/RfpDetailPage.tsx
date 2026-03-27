@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 
 /* ─── Types ─── */
-type TabId = "overview" | "rfq" | "proposal";
+type TabId = "overview" | "rfq" | "proposal" | "activity";
 
 /* ─── Shared small components ─── */
 const Avatar = ({
@@ -56,7 +56,6 @@ const ChatPanel = () => {
   const [msg, setMsg] = useState("");
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
       <div className="px-4 py-3 border-b border-[#e5e7eb] flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-2">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="2" strokeLinecap="round">
@@ -66,8 +65,6 @@ const ChatPanel = () => {
         </div>
         <span className="text-[10px] [font-family:'Inter',Helvetica] text-[#9ca3af]">4 messages</span>
       </div>
-
-      {/* Messages */}
       <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
         {messages.map((m) => (
           <div key={m.id} className="flex gap-2.5">
@@ -77,15 +74,11 @@ const ChatPanel = () => {
                 <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-xs">{m.author}</span>
                 <span className="[font-family:'Inter',Helvetica] text-[10px] text-[#9ca3af]">{m.time}</span>
               </div>
-              <p className="[font-family:'Inter',Helvetica] font-normal text-[#4b5563] text-xs leading-relaxed">
-                {m.text}
-              </p>
+              <p className="[font-family:'Inter',Helvetica] font-normal text-[#4b5563] text-xs leading-relaxed">{m.text}</p>
             </div>
           </div>
         ))}
       </div>
-
-      {/* Input */}
       <div className="px-3 pb-3 pt-2 border-t border-[#e5e7eb] flex-shrink-0">
         <div className="flex items-center gap-2 bg-[#f8f9fb] border border-[#e5e7eb] rounded-xl px-3 py-2">
           <input
@@ -106,146 +99,218 @@ const ChatPanel = () => {
   );
 };
 
+/* ─── Workflow stepper ─── */
+const workflowSteps = [
+  { label: "New (HubSpot created)",    sub: "Feb 18, 09:12 AM", state: "done"   },
+  { label: "Assigned to Pre-sales",    sub: "Feb 19, 11:40 AM", state: "done"   },
+  { label: "Under review",             sub: null,               state: "active" },
+  { label: "In feasibility (RFQ loop)",sub: null,               state: "future" },
+  { label: "Win / Lost",               sub: null,               state: "future" },
+];
+
+const WorkflowCard = () => (
+  <SectionCard>
+    <SectionTitle>Workflow</SectionTitle>
+    <div className="space-y-0">
+      {workflowSteps.map((step, i) => {
+        const isLast = i === workflowSteps.length - 1;
+        return (
+          <div key={step.label} className="flex gap-3">
+            {/* Spine */}
+            <div className="flex flex-col items-center">
+              {/* Node */}
+              {step.state === "done" && (
+                <div className="w-5 h-5 rounded-full border-2 border-[#2e256a] bg-[#2e256a] flex items-center justify-center flex-shrink-0">
+                  <div className="w-2 h-2 rounded-full bg-white" />
+                </div>
+              )}
+              {step.state === "active" && (
+                <div className="w-5 h-5 rounded-full border-[3px] border-[#2e256a] bg-[#2e256a] flex items-center justify-center flex-shrink-0">
+                  <div className="w-2 h-2 rounded-full bg-white" />
+                </div>
+              )}
+              {step.state === "future" && (
+                <div className="w-5 h-5 rounded-full border-2 border-[#d1d5db] bg-white flex-shrink-0" />
+              )}
+              {/* Connector line */}
+              {!isLast && (
+                <div className={`w-px flex-1 my-1 ${step.state === "future" ? "bg-[#e5e7eb]" : "bg-[#2e256a]"}`}
+                  style={{ minHeight: 20 }} />
+              )}
+            </div>
+            {/* Content */}
+            <div className={`pb-4 ${isLast ? "pb-0" : ""}`}>
+              <p className={`[font-family:'Inter',Helvetica] text-sm font-medium leading-tight ${
+                step.state === "future" ? "text-[#9ca3af]" : "text-[#111]"
+              }`}>
+                {step.label}
+              </p>
+              {step.sub && (
+                <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-0.5">{step.sub}</p>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+    <button className="mt-4 w-full flex items-center justify-center gap-2 py-2 border border-[#e5e7eb] rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium text-[#4b5563] hover:bg-[#f8f9fb] transition-colors">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+        <polyline points="15 3 21 3 21 9"/>
+        <line x1="10" y1="14" x2="21" y2="3"/>
+      </svg>
+      View activity trail
+    </button>
+  </SectionCard>
+);
+
 /* ─── Overview tab ─── */
 const OverviewTab = () => (
   <div className="space-y-4">
-    {/* Summary row */}
-    <div className="grid grid-cols-3 gap-4">
-      <SectionCard className="col-span-2">
-        <SectionTitle>RFP Overview</SectionTitle>
-        <p className="[font-family:'Inter',Helvetica] font-normal text-[#4b5563] text-sm leading-relaxed">
-          Global Finance Corp. is seeking a strategic technology partner to consolidate six legacy enterprise systems
-          into a unified, cloud-native platform. The goal is to reduce IT overhead by 40%, improve cross-functional
-          data visibility, and accelerate time-to-insight for the finance and operations teams.
-        </p>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          {[
-            { label: "RFP No.",      value: "RFP-2024-002" },
-            { label: "Client ID",    value: "CLI-0042" },
-            { label: "Issued Date",  value: "Feb 14, 2024" },
-            { label: "Due Date",     value: "May 1, 2024" },
-            { label: "Budget Range", value: "$2.4M – $3.2M" },
-            { label: "Priority",     value: "High" },
-          ].map(({ label, value }) => (
-            <div key={label}>
-              <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] uppercase tracking-wide">{label}</p>
-              <p className="[font-family:'Inter',Helvetica] font-medium text-[#111] text-sm mt-0.5">{value}</p>
+    {/* Top row: RFP Details + right sidebar (Latest RFQ + Workflow) */}
+    <div className="grid grid-cols-[1fr_260px] gap-4">
+
+      {/* LEFT: RFP Details card */}
+      <SectionCard>
+        <div className="flex items-center justify-between mb-4">
+          <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">RFP Details</span>
+          <button className="flex items-center gap-1.5 text-xs text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+            Edit RFP
+          </button>
+        </div>
+
+        {/* Grid of fields */}
+        <div className="grid grid-cols-2 gap-x-8 gap-y-4">
+
+          {/* TITLE */}
+          <div>
+            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Title</p>
+            <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Enterprise Software Licensing</p>
+          </div>
+
+          {/* RFP ID */}
+          <div>
+            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">RFP ID</p>
+            <span className="inline-flex px-2.5 py-1 rounded-lg bg-[#f1f2f5] [font-family:'Inter',Helvetica] font-semibold text-[#4b5563] text-xs border border-[#e5e7eb]">
+              RFP-2024-002
+            </span>
+          </div>
+
+          {/* CLIENT */}
+          <div>
+            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Client</p>
+            <div className="flex items-center gap-2">
+              <div className="w-6 h-6 rounded-full bg-[#2e256a] flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">G</div>
+              <a href="#" className="[font-family:'Inter',Helvetica] font-medium text-[#6100ff] text-sm hover:underline">
+                Global Finance Corp.
+              </a>
             </div>
-          ))}
+          </div>
+
+          {/* RFP OWNER */}
+          <div>
+            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">RFP Owner</p>
+            <div className="flex items-center gap-2">
+              <div className="w-6 h-6 rounded-full bg-[#f59e0b] flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">J</div>
+              <span className="[font-family:'Inter',Helvetica] font-medium text-[#111] text-sm">James Miller</span>
+            </div>
+          </div>
+
+          {/* PRESALES GROUP */}
+          <div>
+            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Presales Group</p>
+            <span className="[font-family:'Inter',Helvetica] text-sm text-[#9ca3af]">—</span>
+          </div>
+
+          {/* PRIORITY */}
+          <div>
+            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Priority</p>
+            <span className="inline-flex px-2.5 py-1 rounded-lg bg-[#f1f2f5] [font-family:'Inter',Helvetica] font-medium text-[#4b5563] text-xs border border-[#e5e7eb]">
+              Normal
+            </span>
+          </div>
+        </div>
+
+        {/* Divider */}
+        <div className="border-t border-[#f0f0f3] my-4" />
+
+        {/* OBJECTIVE */}
+        <div className="mb-3">
+          <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Objective</p>
+          <p className="[font-family:'Inter',Helvetica] font-normal text-[#111] text-sm leading-relaxed">
+            Consolidate 6 legacy systems into a unified platform, cutting IT overhead by 40%.
+          </p>
+        </div>
+
+        {/* DESCRIPTION */}
+        <div>
+          <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Description</p>
+          <p className="[font-family:'Inter',Helvetica] font-normal text-[#4b5563] text-sm leading-relaxed">
+            ERP and CRM licensing consolidation.
+          </p>
         </div>
       </SectionCard>
 
+      {/* RIGHT: Latest RFQ + Workflow stacked */}
       <div className="space-y-4">
-        {/* Team */}
+        {/* Latest RFQ in work */}
         <SectionCard>
-          <SectionTitle>Pre-Sales Team</SectionTitle>
-          <div className="space-y-2.5">
-            {[
-              { name: "James Miller",  role: "RFP Owner",      initials: "JM", color: "#f59e0b" },
-              { name: "Anika Rao",     role: "Solutions Arch.", initials: "AR", color: "#14b8a6" },
-              { name: "Lena Hoffman",  role: "Bid Manager",    initials: "LH", color: "#0ea5e9" },
-            ].map((m) => (
-              <div key={m.name} className="flex items-center gap-2.5">
-                <Avatar initials={m.initials} color={m.color} size={7} />
-                <div>
-                  <p className="[font-family:'Inter',Helvetica] font-medium text-[#111] text-xs">{m.name}</p>
-                  <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">{m.role}</p>
-                </div>
-              </div>
-            ))}
+          <div className="flex items-center justify-between mb-3">
+            <SectionTitle>Latest RFQ in Work</SectionTitle>
           </div>
+          <div className="p-3 bg-[#f8f9fb] border border-[#e5e7eb] rounded-lg mb-3">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-xs">RFQ-2024-017</span>
+              <StatusBadge label="In Progress" color="blue" />
+            </div>
+            <p className="[font-family:'Inter',Helvetica] font-medium text-[#111] text-xs mb-1">
+              Cloud Migration — Phase 1
+            </p>
+            <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280] leading-snug mb-2">
+              Covering discovery and architecture for AWS migration of core banking modules.
+            </p>
+            <div className="flex items-center gap-3 text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica]">
+              <span>Owner: Anika Rao</span>
+              <span>·</span>
+              <span>Due Apr 10</span>
+            </div>
+          </div>
+          <button className="w-full text-center text-xs text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
+            View all RFQs →
+          </button>
         </SectionCard>
 
-        {/* Key dates */}
-        <SectionCard>
-          <SectionTitle>Key Dates</SectionTitle>
-          <div className="space-y-2">
-            {[
-              { label: "RFP Published",   date: "Feb 14" },
-              { label: "Q&A Deadline",    date: "Mar 10" },
-              { label: "Submission Due",  date: "May 1" },
-              { label: "Decision Date",   date: "May 20" },
-            ].map(({ label, date }) => (
-              <div key={label} className="flex items-center justify-between">
-                <span className="[font-family:'Inter',Helvetica] text-xs text-[#6b7280]">{label}</span>
-                <span className="[font-family:'Inter',Helvetica] font-medium text-[#111] text-xs">{date}</span>
-              </div>
-            ))}
-          </div>
-        </SectionCard>
+        {/* Workflow */}
+        <WorkflowCard />
       </div>
     </div>
 
-    {/* Requirements */}
+    {/* Scope of Work */}
     <SectionCard>
-      <SectionTitle>Key Requirements</SectionTitle>
-      <div className="grid grid-cols-2 gap-3">
+      <SectionTitle>Scope of Work</SectionTitle>
+      <ul className="grid grid-cols-2 gap-2">
         {[
-          { title: "System Integration",       desc: "Consolidate 6 legacy platforms under a single API layer." },
-          { title: "Cloud Migration",           desc: "Full migration to AWS or Azure within 18 months." },
-          { title: "Compliance & Security",     desc: "SOC 2 Type II, ISO 27001, and GDPR compliance required." },
-          { title: "Change Management",         desc: "Training and support for 2,400 end users across 8 offices." },
-          { title: "SLA Commitment",            desc: "99.99% uptime guarantee with defined incident SLAs." },
-          { title: "Analytics Platform",        desc: "Embedded BI dashboards for finance and operations teams." },
-        ].map(({ title, desc }) => (
-          <div key={title} className="flex gap-2.5 p-3 bg-[#f8f9fb] rounded-lg border border-[#f0f0f3]">
-            <div className="w-1 h-1 rounded-full bg-[#6100ff] mt-1.5 flex-shrink-0" />
-            <div>
-              <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-xs">{title}</p>
-              <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280] mt-0.5 leading-snug">{desc}</p>
-            </div>
-          </div>
+          "Discovery & current-state assessment",
+          "Solution architecture design",
+          "Phased migration planning",
+          "System integration & API development",
+          "UAT support and go-live management",
+          "12-month post-launch support SLA",
+        ].map((item) => (
+          <li key={item} className="flex items-start gap-2">
+            <svg width="14" height="14" viewBox="0 0 16 16" className="mt-0.5 flex-shrink-0" fill="none">
+              <circle cx="8" cy="8" r="7" fill="#f0ebff" />
+              <path d="M5 8l2 2 4-4" stroke="#6100ff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="[font-family:'Inter',Helvetica] text-xs text-[#4b5563] leading-snug">{item}</span>
+          </li>
         ))}
-      </div>
+      </ul>
     </SectionCard>
-
-    {/* Scope & Timeline */}
-    <div className="grid grid-cols-2 gap-4">
-      <SectionCard>
-        <SectionTitle>Scope of Work</SectionTitle>
-        <ul className="space-y-2">
-          {[
-            "Discovery & current-state assessment",
-            "Solution architecture design",
-            "Phased migration planning",
-            "System integration & API development",
-            "UAT support and go-live management",
-            "12-month post-launch support SLA",
-          ].map((item) => (
-            <li key={item} className="flex items-start gap-2">
-              <svg width="14" height="14" viewBox="0 0 16 16" className="mt-0.5 flex-shrink-0" fill="none">
-                <circle cx="8" cy="8" r="7" fill="#f0ebff" />
-                <path d="M5 8l2 2 4-4" stroke="#6100ff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span className="[font-family:'Inter',Helvetica] text-xs text-[#4b5563] leading-snug">{item}</span>
-            </li>
-          ))}
-        </ul>
-      </SectionCard>
-
-      <SectionCard>
-        <SectionTitle>Indicative Timeline</SectionTitle>
-        <div className="space-y-2.5">
-          {[
-            { phase: "Phase 1 — Discovery",     duration: "6 weeks",  bar: 25 },
-            { phase: "Phase 2 — Architecture",  duration: "8 weeks",  bar: 35 },
-            { phase: "Phase 3 — Build",         duration: "20 weeks", bar: 80 },
-            { phase: "Phase 4 — Migration",     duration: "12 weeks", bar: 50 },
-            { phase: "Phase 5 — UAT & Launch",  duration: "6 weeks",  bar: 25 },
-          ].map(({ phase, duration, bar }) => (
-            <div key={phase}>
-              <div className="flex justify-between mb-1">
-                <span className="[font-family:'Inter',Helvetica] text-xs text-[#4b5563]">{phase}</span>
-                <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">{duration}</span>
-              </div>
-              <div className="w-full h-1.5 bg-[#f0f0f3] rounded-full overflow-hidden">
-                <div className="h-full bg-[#6100ff] rounded-full" style={{ width: `${bar}%` }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </SectionCard>
-    </div>
 
     {/* Documents */}
     <SectionCard>
@@ -302,44 +367,24 @@ const RFQTab = () => (
 const ProposalTab = () => {
   const [activeSection, setActiveSection] = useState("exec");
   const sections = [
-    { id: "exec",        label: "Executive Summary" },
-    { id: "scope",       label: "Scope & Methodology" },
-    { id: "audience",    label: "Audience Definition" },
-    { id: "deliverables",label: "Deliverables" },
-    { id: "timeline",    label: "Timeline" },
-    { id: "assumptions", label: "Assumptions" },
+    { id: "exec",         label: "Executive Summary"  },
+    { id: "scope",        label: "Scope & Methodology"},
+    { id: "audience",     label: "Audience Definition"},
+    { id: "deliverables", label: "Deliverables"       },
+    { id: "timeline",     label: "Timeline"           },
+    { id: "assumptions",  label: "Assumptions"        },
   ];
-
   const sectionContent: Record<string, { heading: string; body: string }> = {
-    exec: {
-      heading: "Executive Summary",
-      body: "This proposal outlines a comprehensive approach to consolidating Global Finance Corp.'s six legacy enterprise platforms into a modern, cloud-native infrastructure. Our solution leverages industry-proven migration frameworks, API-first architecture, and embedded analytics to deliver measurable ROI within 24 months.",
-    },
-    scope: {
-      heading: "Scope & Methodology",
-      body: "We will adopt an Agile-Waterfall hybrid delivery model across five phases: Discovery, Architecture, Build, Migration, and Hyper-care. Each phase is time-boxed with clear milestones and acceptance criteria agreed upon at kick-off.",
-    },
-    audience: {
-      heading: "Audience Definition",
-      body: "Primary stakeholders include the CIO, CFO, and Heads of Operations across eight regional offices. Secondary audience includes 2,400 end users who will require tailored change management and training programmes.",
-    },
-    deliverables: {
-      heading: "Deliverables",
-      body: "Key deliverables include: a unified data platform, API gateway, embedded BI dashboard suite, migration runbooks, UAT sign-off documentation, training materials, and a 12-month hyper-care support pack.",
-    },
-    timeline: {
-      heading: "Timeline",
-      body: "The full programme is estimated at 52 weeks from contract signature. Phase 1 (Discovery) begins week 1. Go-live is targeted for Q1 2026, with hyper-care running through Q4 2026.",
-    },
-    assumptions: {
-      heading: "Assumptions",
-      body: "This proposal assumes: (1) access to all legacy system documentation within 2 weeks of kick-off; (2) a dedicated client project manager and technical lead; (3) no regulatory changes affecting data residency requirements during the programme.",
-    },
+    exec:         { heading: "Executive Summary",   body: "This proposal outlines a comprehensive approach to consolidating Global Finance Corp.'s six legacy enterprise platforms into a modern, cloud-native infrastructure. Our solution leverages industry-proven migration frameworks, API-first architecture, and embedded analytics to deliver measurable ROI within 24 months." },
+    scope:        { heading: "Scope & Methodology", body: "We will adopt an Agile-Waterfall hybrid delivery model across five phases: Discovery, Architecture, Build, Migration, and Hyper-care. Each phase is time-boxed with clear milestones and acceptance criteria agreed upon at kick-off." },
+    audience:     { heading: "Audience Definition", body: "Primary stakeholders include the CIO, CFO, and Heads of Operations across eight regional offices. Secondary audience includes 2,400 end users who will require tailored change management and training programmes." },
+    deliverables: { heading: "Deliverables",        body: "Key deliverables include: a unified data platform, API gateway, embedded BI dashboard suite, migration runbooks, UAT sign-off documentation, training materials, and a 12-month hyper-care support pack." },
+    timeline:     { heading: "Timeline",            body: "The full programme is estimated at 52 weeks from contract signature. Phase 1 (Discovery) begins week 1. Go-live is targeted for Q1 2026, with hyper-care running through Q4 2026." },
+    assumptions:  { heading: "Assumptions",         body: "This proposal assumes: (1) access to all legacy system documentation within 2 weeks of kick-off; (2) a dedicated client project manager and technical lead; (3) no regulatory changes affecting data residency requirements during the programme." },
   };
 
   return (
     <div className="space-y-4">
-      {/* Template header card */}
       <SectionCard>
         <div className="flex items-start justify-between">
           <div>
@@ -350,28 +395,21 @@ const ProposalTab = () => {
               <StatusBadge label="In Review" color="blue" />
             </div>
             <div className="flex items-center gap-4 text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica]">
-              <span>Version 2.1</span>
-              <span>·</span>
-              <span>Last updated Mar 22, 2024</span>
-              <span>·</span>
+              <span>Version 2.1</span><span>·</span>
+              <span>Last updated Mar 22, 2024</span><span>·</span>
               <span>Owner: James Miller</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
             {[
-              { label: "Edit", icon: <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />, primary: false },
-              { label: "Duplicate", icon: <><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></>, primary: false },
-              { label: "Preview", icon: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></>, primary: false },
-              { label: "Use for Proposal", icon: <path d="M9 3V15M3 9H15" />, primary: true },
-            ].map(({ label, icon, primary }) => (
-              <button key={label} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium transition-colors whitespace-nowrap ${
-                primary
-                  ? "bg-[#6100ff] hover:bg-[#4b00cc] text-white"
-                  : "bg-white border border-[#dcdfe6] hover:bg-[#f8f9fb] text-[#111]"
+              { label: "Edit",            primary: false },
+              { label: "Duplicate",       primary: false },
+              { label: "Preview",         primary: false },
+              { label: "Use for Proposal",primary: true  },
+            ].map(({ label, primary }) => (
+              <button key={label} className={`px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium transition-colors whitespace-nowrap ${
+                primary ? "bg-[#6100ff] hover:bg-[#4b00cc] text-white" : "bg-white border border-[#dcdfe6] hover:bg-[#f8f9fb] text-[#111]"
               }`}>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  {icon}
-                </svg>
                 {label}
               </button>
             ))}
@@ -379,15 +417,14 @@ const ProposalTab = () => {
         </div>
       </SectionCard>
 
-      {/* Metadata cards */}
       <div className="grid grid-cols-6 gap-3">
         {[
           { label: "Methodology",   value: "Agile-Waterfall Hybrid" },
-          { label: "Target Market", value: "Enterprise Finance" },
-          { label: "Sample Size",   value: "2,400 Users" },
-          { label: "Deliverables",  value: "14 Items" },
-          { label: "Timeline",      value: "52 Weeks" },
-          { label: "Assumptions",   value: "3 Defined" },
+          { label: "Target Market", value: "Enterprise Finance"      },
+          { label: "Sample Size",   value: "2,400 Users"             },
+          { label: "Deliverables",  value: "14 Items"                },
+          { label: "Timeline",      value: "52 Weeks"                },
+          { label: "Assumptions",   value: "3 Defined"               },
         ].map(({ label, value }) => (
           <div key={label} className="bg-white border border-[#e5e7eb] rounded-xl p-3 text-center">
             <p className="[font-family:'Inter',Helvetica] text-[10px] text-[#9ca3af] uppercase tracking-wide mb-1">{label}</p>
@@ -396,36 +433,23 @@ const ProposalTab = () => {
         ))}
       </div>
 
-      {/* Content area with section nav */}
       <div className="grid grid-cols-[200px_1fr] gap-4">
-        {/* Section nav */}
         <div className="space-y-0.5">
           {sections.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => setActiveSection(s.id)}
+            <button key={s.id} onClick={() => setActiveSection(s.id)}
               className={`w-full text-left px-3 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] transition-colors ${
                 activeSection === s.id
                   ? "bg-[#f0ebff] text-[#6100ff] font-semibold"
                   : "text-[#6b7280] hover:bg-[#f8f9fb] hover:text-[#111] font-normal"
-              }`}
-            >
+              }`}>
               {s.label}
             </button>
           ))}
         </div>
-
-        {/* Section content */}
         <SectionCard>
           <div className="flex items-center justify-between mb-3">
-            <h4 className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">
-              {sectionContent[activeSection].heading}
-            </h4>
+            <h4 className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">{sectionContent[activeSection].heading}</h4>
             <button className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-[#6100ff] border border-[#dcdfe6] rounded-lg hover:bg-[#f0ebff] [font-family:'Inter',Helvetica] font-medium transition-colors">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-              </svg>
               Edit
             </button>
           </div>
@@ -435,7 +459,6 @@ const ProposalTab = () => {
         </SectionCard>
       </div>
 
-      {/* Attachments */}
       <SectionCard>
         <SectionTitle>Reference Attachments</SectionTitle>
         <div className="grid grid-cols-4 gap-3">
@@ -456,15 +479,14 @@ const ProposalTab = () => {
         </div>
       </SectionCard>
 
-      {/* Activity strip */}
       <SectionCard>
         <SectionTitle>Version History</SectionTitle>
         <div className="space-y-2.5">
           {[
-            { ver: "v2.1", by: "James Miller",  date: "Mar 22, 2024", note: "Updated scope section and assumptions" },
-            { ver: "v2.0", by: "Anika Rao",     date: "Mar 15, 2024", note: "Architecture section rewritten" },
-            { ver: "v1.5", by: "Lena Hoffman",  date: "Mar 5, 2024",  note: "Added pricing model and timeline" },
-            { ver: "v1.0", by: "James Miller",  date: "Feb 28, 2024", note: "Initial draft created" },
+            { ver: "v2.1", by: "James Miller", date: "Mar 22, 2024", note: "Updated scope section and assumptions"  },
+            { ver: "v2.0", by: "Anika Rao",    date: "Mar 15, 2024", note: "Architecture section rewritten"         },
+            { ver: "v1.5", by: "Lena Hoffman", date: "Mar 5, 2024",  note: "Added pricing model and timeline"       },
+            { ver: "v1.0", by: "James Miller", date: "Feb 28, 2024", note: "Initial draft created"                  },
           ].map(({ ver, by, date, note }) => (
             <div key={ver} className="flex items-center gap-4 py-2 border-b border-[#f0f0f3] last:border-b-0">
               <span className="[font-family:'Inter',Helvetica] font-semibold text-[#6100ff] text-xs w-8 flex-shrink-0">{ver}</span>
@@ -479,14 +501,81 @@ const ProposalTab = () => {
   );
 };
 
+/* ─── Activity tab ─── */
+const activityLog = [
+  { id: 1, user: "James Miller",  initials: "JM", color: "#f59e0b", action: "Updated the RFP scope section",           time: "Mar 22, 2024 · 3:14 PM",  type: "edit"   },
+  { id: 2, user: "Anika Rao",     initials: "AR", color: "#14b8a6", action: "Flagged 2 assumptions for legal review",   time: "Mar 21, 2024 · 11:08 AM", type: "flag"   },
+  { id: 3, user: "System",        initials: "SY", color: "#6b7280", action: "Status changed to In Review",              time: "Mar 20, 2024 · 09:00 AM", type: "status" },
+  { id: 4, user: "Lena Hoffman",  initials: "LH", color: "#0ea5e9", action: "Uploaded Budget Framework.pdf",            time: "Mar 19, 2024 · 4:52 PM",  type: "file"   },
+  { id: 5, user: "James Miller",  initials: "JM", color: "#f59e0b", action: "Linked RFQ-2024-017 to this RFP",         time: "Mar 18, 2024 · 2:30 PM",  type: "link"   },
+  { id: 6, user: "Anika Rao",     initials: "AR", color: "#14b8a6", action: "Added proposal template v2.1",             time: "Mar 17, 2024 · 10:15 AM", type: "edit"   },
+  { id: 7, user: "System",        initials: "SY", color: "#6b7280", action: "RFP assigned to pre-sales team",           time: "Feb 19, 2024 · 11:40 AM", type: "assign" },
+  { id: 8, user: "System",        initials: "SY", color: "#6b7280", action: "RFP created via HubSpot integration",      time: "Feb 18, 2024 · 09:12 AM", type: "create" },
+];
+
+const typeIcon = (type: string) => {
+  const base = "w-4 h-4";
+  if (type === "edit")   return <svg className={base} viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="2" strokeLinecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>;
+  if (type === "flag")   return <svg className={base} viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>;
+  if (type === "status") return <svg className={base} viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
+  if (type === "file")   return <svg className={base} viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" strokeWidth="2" strokeLinecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>;
+  if (type === "link")   return <svg className={base} viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>;
+  return <svg className={base} viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>;
+};
+
+const ActivityTab = () => (
+  <div className="space-y-4">
+    <SectionCard>
+      <div className="flex items-center justify-between mb-4">
+        <SectionTitle>Activity Log</SectionTitle>
+        <span className="text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica]">{activityLog.length} events</span>
+      </div>
+      <div className="space-y-0">
+        {activityLog.map((event, i) => {
+          const isLast = i === activityLog.length - 1;
+          return (
+            <div key={event.id} className="flex gap-4">
+              {/* Timeline spine */}
+              <div className="flex flex-col items-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-full bg-[#f8f9fb] border border-[#e5e7eb] flex items-center justify-center">
+                  {typeIcon(event.type)}
+                </div>
+                {!isLast && <div className="w-px flex-1 bg-[#e5e7eb] my-1" style={{ minHeight: 20 }} />}
+              </div>
+              {/* Content */}
+              <div className={`flex-1 pb-5 ${isLast ? "pb-0" : ""}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[9px] font-bold flex-shrink-0"
+                      style={{ backgroundColor: event.color }}>
+                      {event.initials.slice(0, 1)}
+                    </div>
+                    <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-xs">{event.user}</span>
+                  </div>
+                  <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] whitespace-nowrap">{event.time}</span>
+                </div>
+                <p className="[font-family:'Inter',Helvetica] font-normal text-[#4b5563] text-xs mt-1 leading-relaxed">
+                  {event.action}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </SectionCard>
+  </div>
+);
+
 /* ─── Main page ─── */
 export const RfpDetailPage = (): JSX.Element => {
+  const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState<TabId>("overview");
 
   const tabs: { id: TabId; label: string }[] = [
-    { id: "overview", label: "Overview" },
-    { id: "rfq",      label: "RFQ" },
-    { id: "proposal", label: "Latest Proposal Template" },
+    { id: "overview",  label: "Overview"                 },
+    { id: "rfq",       label: "RFQ"                      },
+    { id: "proposal",  label: "Latest Proposal Template" },
+    { id: "activity",  label: "Activity"                 },
   ];
 
   return (
@@ -495,12 +584,13 @@ export const RfpDetailPage = (): JSX.Element => {
       {/* ── Top navigation bar ── */}
       <header className="w-full h-16 bg-[#2e256a] flex items-center justify-between px-9 flex-shrink-0">
         <div className="flex items-center gap-4">
-          <Link href="/">
-            <span className="[font-family:'Arial-Bold',Helvetica] font-bold text-white text-xl cursor-pointer hover:opacity-80 transition-opacity">
-              Novus Insights
-            </span>
-          </Link>
-          <img className="w-px h-6 opacity-40" alt="" src="/figmaAssets/vector-10.svg" />
+          <span
+            className="[font-family:'Arial-Bold',Helvetica] font-bold text-white text-xl cursor-pointer hover:opacity-80 transition-opacity"
+            onClick={() => navigate("/")}
+          >
+            Novus Insights
+          </span>
+          <div className="w-px h-6 bg-white opacity-20" />
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 bg-white rounded-[3px] opacity-60" />
             <span className="[font-family:'Inter',Helvetica] font-normal text-white text-sm opacity-80">Updated 7 minutes ago</span>
@@ -515,9 +605,12 @@ export const RfpDetailPage = (): JSX.Element => {
 
       {/* ── Breadcrumb ── */}
       <div className="bg-white border-b border-[#e5e7eb] px-9 py-2.5 flex items-center gap-2">
-        <Link href="/">
-          <span className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] hover:text-[#6100ff] cursor-pointer transition-colors">RFP's</span>
-        </Link>
+        <button
+          onClick={() => navigate("/")}
+          className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] hover:text-[#6100ff] transition-colors"
+        >
+          RFP's
+        </button>
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4.5 3l3 3-3 3" stroke="#d1d5db" strokeWidth="1.2" strokeLinecap="round"/></svg>
         <span className="[font-family:'Inter',Helvetica] text-xs text-[#6b7280] font-medium">RFP-2024-002 — Global Finance Corp.</span>
       </div>
@@ -538,36 +631,23 @@ export const RfpDetailPage = (): JSX.Element => {
                 <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M2 6h12M5 2v2M11 2v2M3 4h10a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" stroke="#9ca3af" strokeWidth="1.2" strokeLinecap="round"/></svg>
                 Due May 1, 2024
               </span>
+              <span>RFP-2024-002</span>
               <span className="flex items-center gap-1.5">
-                <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2z" stroke="#9ca3af" strokeWidth="1.2"/><path d="M8 5v3l2 2" stroke="#9ca3af" strokeWidth="1.2" strokeLinecap="round"/></svg>
-                RFP-2024-002
+                <div className="w-4 h-4 rounded-full bg-[#2e256a] flex items-center justify-center text-white text-[8px] font-bold">G</div>
+                <a href="#" className="text-[#6100ff] hover:underline">Global Finance Corp.</a>
               </span>
               <span className="flex items-center gap-1.5">
-                <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M13 12s0-2-5-2-5 2-5 2M8 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" stroke="#9ca3af" strokeWidth="1.2" strokeLinecap="round"/></svg>
-                Global Finance Corp.
-              </span>
-              <span className="flex items-center gap-1.5">
-                <div className="w-4 h-4 rounded-full bg-[#f59e0b] flex items-center justify-center text-white text-[8px] font-bold">JM</div>
+                <div className="w-4 h-4 rounded-full bg-[#f59e0b] flex items-center justify-center text-white text-[8px] font-bold">J</div>
                 James Miller
               </span>
-              <span className="flex items-center gap-1.5">
-                3 RFQs linked
-              </span>
+              <span>3 RFQs linked</span>
             </div>
           </div>
 
-          {/* Action buttons */}
+          {/* Action buttons — no "View Client Overview" */}
           <div className="flex items-center gap-2 flex-shrink-0">
-            {[
-              { label: "Edit RFP",             primary: false },
-              { label: "View Client Overview", primary: false },
-              { label: "Share",                primary: false },
-            ].map(({ label, primary }) => (
-              <button key={label} className={`px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium whitespace-nowrap transition-colors ${
-                primary
-                  ? "bg-[#6100ff] text-white hover:bg-[#4b00cc]"
-                  : "bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb]"
-              }`}>
+            {["Edit RFP", "Share"].map((label) => (
+              <button key={label} className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium whitespace-nowrap bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
                 {label}
               </button>
             ))}
@@ -591,9 +671,7 @@ export const RfpDetailPage = (): JSX.Element => {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative px-4 py-3.5 [font-family:'Inter',Helvetica] text-sm font-medium transition-colors whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? "text-[#6100ff]"
-                    : "text-[#6b7280] hover:text-[#111]"
+                  activeTab === tab.id ? "text-[#6100ff]" : "text-[#6b7280] hover:text-[#111]"
                 }`}
               >
                 {tab.label}
@@ -609,10 +687,11 @@ export const RfpDetailPage = (): JSX.Element => {
             {activeTab === "overview"  && <OverviewTab />}
             {activeTab === "rfq"       && <RFQTab />}
             {activeTab === "proposal"  && <ProposalTab />}
+            {activeTab === "activity"  && <ActivityTab />}
           </div>
         </div>
 
-        {/* Right: chat panel */}
+        {/* Right: persistent chat panel */}
         <aside className="w-[280px] flex-shrink-0 bg-white border-l border-[#e5e7eb] flex flex-col overflow-hidden">
           <ChatPanel />
         </aside>
