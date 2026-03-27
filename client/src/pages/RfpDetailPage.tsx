@@ -281,61 +281,8 @@ const OverviewTab = () => (
         </div>
       </SectionCard>
 
-      {/* RIGHT: Latest RFQ + Workflow stacked */}
+      {/* RIGHT: Workflow only */}
       <div className="space-y-4">
-        {/* Latest RFQ in work */}
-        <SectionCard className="!p-0 overflow-hidden">
-          {/* Card header */}
-          <div className="flex items-center justify-between px-4 pt-4 pb-3">
-            <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Latest RFQ in Work</span>
-            <button className="flex items-center gap-1 text-xs text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
-              View all
-              <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="#6100ff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            </button>
-          </div>
-
-          {/* RFQ row */}
-          <div className="flex items-center justify-between px-4 py-2">
-            <div className="flex items-center gap-2">
-              <span className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm">RFQ v2</span>
-              <span className="inline-flex px-2 py-0.5 rounded-md bg-[#f1f2f5] border border-[#e5e7eb] [font-family:'Inter',Helvetica] font-medium text-[#6b7280] text-[11px]">
-                Draft
-              </span>
-            </div>
-            <button className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2e256a] hover:bg-[#231c58] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-semibold transition-colors">
-              Open
-              <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            </button>
-          </div>
-
-          {/* Stats row */}
-          <div className="mx-4 mb-3 grid grid-cols-3 divide-x divide-[#e5e7eb] border border-[#e5e7eb] rounded-xl overflow-hidden bg-[#f8f9fb]">
-            {[
-              { label: "Scenarios",      value: "2" },
-              { label: "Est. Value",     value: "—" },
-              { label: "Total Versions", value: "2" },
-            ].map(({ label, value }) => (
-              <div key={label} className="flex flex-col items-center py-3 px-2">
-                <span className="[font-family:'Inter',Helvetica] font-bold text-[#2e256a] text-lg leading-none">{value}</span>
-                <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-1">{label}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Footer */}
-          <div className="flex items-center gap-4 px-4 py-3 border-t border-[#f0f0f3]">
-            <span className="flex items-center gap-1.5 [font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#9ca3af" strokeWidth="1.3"/><path d="M8 5v3l2 2" stroke="#9ca3af" strokeWidth="1.3" strokeLinecap="round"/></svg>
-              Updated Mar 17, 2026
-            </span>
-            <span className="flex items-center gap-1.5 [font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="2.5" rx="1" fill="#9ca3af"/><rect x="2" y="8" width="12" height="2.5" rx="1" fill="#9ca3af" opacity="0.5"/><rect x="2" y="12" width="8" height="2.5" rx="1" fill="#9ca3af" opacity="0.3"/></svg>
-              Not active
-            </span>
-          </div>
-        </SectionCard>
-
-        {/* Workflow */}
         <WorkflowCard />
       </div>
     </div>
@@ -363,6 +310,58 @@ const OverviewTab = () => (
           <svg width="14" height="14" viewBox="0 0 18 18" fill="none"><path d="M9 3V15M3 9H15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
           <span className="[font-family:'Inter',Helvetica] text-xs font-medium">Add file</span>
         </button>
+      </div>
+    </SectionCard>
+
+    {/* Latest RFQ in Work */}
+    <SectionCard className="!p-0 overflow-hidden">
+      {/* Card header */}
+      <div className="flex items-center justify-between px-5 pt-4 pb-3">
+        <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Latest RFQ in Work</span>
+        <button className="flex items-center gap-1 text-xs text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
+          View all
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="#6100ff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        </button>
+      </div>
+
+      {/* RFQ title row */}
+      <div className="flex items-center justify-between px-5 py-2">
+        <div className="flex items-center gap-2">
+          <span className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm">RFQ v2</span>
+          <span className="inline-flex px-2 py-0.5 rounded-md bg-[#f1f2f5] border border-[#e5e7eb] [font-family:'Inter',Helvetica] font-medium text-[#6b7280] text-[11px]">
+            Draft
+          </span>
+        </div>
+        <button className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2e256a] hover:bg-[#231c58] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-semibold transition-colors">
+          Open
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        </button>
+      </div>
+
+      {/* Stats row */}
+      <div className="mx-5 mb-3 grid grid-cols-3 divide-x divide-[#e5e7eb] border border-[#e5e7eb] rounded-xl overflow-hidden bg-[#f8f9fb]">
+        {[
+          { label: "Scenarios",      value: "2" },
+          { label: "Est. Value",     value: "—" },
+          { label: "Total Versions", value: "2" },
+        ].map(({ label, value }) => (
+          <div key={label} className="flex flex-col items-center py-3 px-2">
+            <span className="[font-family:'Inter',Helvetica] font-bold text-[#2e256a] text-lg leading-none">{value}</span>
+            <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-1">{label}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center gap-4 px-5 py-3 border-t border-[#f0f0f3]">
+        <span className="flex items-center gap-1.5 [font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#9ca3af" strokeWidth="1.3"/><path d="M8 5v3l2 2" stroke="#9ca3af" strokeWidth="1.3" strokeLinecap="round"/></svg>
+          Updated Mar 17, 2026
+        </span>
+        <span className="flex items-center gap-1.5 [font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="2.5" rx="1" fill="#9ca3af"/><rect x="2" y="8" width="12" height="2.5" rx="1" fill="#9ca3af" opacity="0.5"/><rect x="2" y="12" width="8" height="2.5" rx="1" fill="#9ca3af" opacity="0.3"/></svg>
+          Not active
+        </span>
       </div>
     </SectionCard>
   </div>
