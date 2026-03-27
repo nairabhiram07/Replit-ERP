@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation, useRoute } from "wouter";
+import { RFQTabContent } from "./components/RFQTabContent";
 
 /* ─── Types ─── */
 type TabId = "overview" | "rfq" | "proposal" | "activity";
@@ -566,7 +567,7 @@ const WorkflowCard = ({ steps }: { steps: WorkflowStep[] }) => (
 );
 
 /* ─── Overview tab ─── */
-const OverviewTab = ({ rfp }: { rfp: RfpDetailData }) => {
+const OverviewTab = ({ rfp, onOpenRFQ }: { rfp: RfpDetailData; onOpenRFQ: () => void }) => {
   const [, navigate] = useLocation();
   const steps = buildWorkflowSteps(rfp.workflowActiveStep);
   return (
@@ -711,7 +712,11 @@ const OverviewTab = ({ rfp }: { rfp: RfpDetailData }) => {
                 Draft
               </span>
             </div>
-            <OpenRFQButton rfpId={rfp.id} />
+            <button onClick={onOpenRFQ}
+              className="flex items-center gap-1 text-xs [font-family:'Inter',Helvetica] font-semibold text-[#6100ff] hover:text-[#4b00cc] transition-colors">
+              Open
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </button>
           </div>
           <div className="mx-5 mb-3 grid grid-cols-3 divide-x divide-[#e5e7eb] border border-[#e5e7eb] rounded-xl overflow-hidden bg-[#f8f9fb]">
             {[
@@ -749,7 +754,7 @@ const OverviewTab = ({ rfp }: { rfp: RfpDetailData }) => {
             <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] max-w-xs leading-relaxed mb-4">
               Create an RFQ to define sample size, quotas, methodology, and pricing for this RFP.
             </p>
-            <button onClick={() => navigate(`/rfp/${rfp.id}/rfq/v1`)}
+            <button onClick={onOpenRFQ}
               className="flex items-center gap-2 px-4 py-2 bg-[#6100ff] hover:bg-[#4b00cc] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-medium transition-colors">
               <svg width="12" height="12" viewBox="0 0 18 18" fill="none"><path d="M9 3V15M3 9H15" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
               Create RFQ
@@ -761,33 +766,7 @@ const OverviewTab = ({ rfp }: { rfp: RfpDetailData }) => {
   );
 };
 
-/* ─── RFQ tab ─── */
-const RFQTab = ({ rfp }: { rfp: RfpDetailData }) => {
-  const [, navigate] = useLocation();
-  return (
-    <div className="flex flex-col items-center justify-center py-24 text-center">
-      <div className="w-16 h-16 rounded-2xl bg-[#f0ebff] flex items-center justify-center mb-5">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <polyline points="14 2 14 8 20 8" />
-          <line x1="16" y1="13" x2="8" y2="13" />
-          <line x1="16" y1="17" x2="8" y2="17" />
-          <polyline points="10 9 9 9 8 9" />
-        </svg>
-      </div>
-      <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-base mb-2">RFQ details will be added here</p>
-      <p className="[font-family:'Inter',Helvetica] font-normal text-[#9ca3af] text-sm max-w-xs leading-relaxed">
-        Request for Quotation content will appear in this tab once RFQs are created and linked to this RFP.
-      </p>
-      <button
-        onClick={() => navigate(`/rfp/${rfp.id}/rfq/v1`)}
-        className="mt-6 flex items-center gap-2 px-4 py-2 bg-[#6100ff] hover:bg-[#4b00cc] rounded-lg text-white text-sm [font-family:'Inter',Helvetica] font-medium transition-colors">
-        <svg width="14" height="14" viewBox="0 0 18 18" fill="none"><path d="M9 3V15M3 9H15" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
-        Create RFQ
-      </button>
-    </div>
-  );
-};
+/* RFQTab is handled by RFQTabContent (imported above) */
 
 /* ─── Latest Proposal Template tab ─── */
 const ProposalTab = ({ rfp }: { rfp: RfpDetailData }) => {
@@ -934,18 +913,6 @@ const ActivityTab = () => (
   </div>
 );
 
-/* ─── RFQ "Open" button ─── */
-const OpenRFQButton = ({ rfpId }: { rfpId: string }) => {
-  const [, navigate] = useLocation();
-  return (
-    <button
-      onClick={() => navigate(`/rfp/${rfpId}/rfq/v2`)}
-      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2e256a] hover:bg-[#231c58] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-semibold transition-colors">
-      Open
-      <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-    </button>
-  );
-};
 
 /* ─── 404 fallback ─── */
 const RfpNotFound = ({ id }: { id: string }) => {
@@ -1096,8 +1063,8 @@ export const RfpDetailPage = (): JSX.Element => {
           </div>
           {/* Tab content */}
           <div className="flex-1 px-9 py-6">
-            {activeTab === "overview"  && <OverviewTab rfp={rfp} />}
-            {activeTab === "rfq"       && <RFQTab rfp={rfp} />}
+            {activeTab === "overview"  && <OverviewTab rfp={rfp} onOpenRFQ={() => setActiveTab("rfq")} />}
+            {activeTab === "rfq"       && <RFQTabContent rfpId={rfp.id} />}
             {activeTab === "proposal"  && <ProposalTab rfp={rfp} />}
             {activeTab === "activity"  && <ActivityTab />}
           </div>
