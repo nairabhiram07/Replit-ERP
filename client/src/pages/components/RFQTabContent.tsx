@@ -544,23 +544,43 @@ const CompSection = ({ comp, quotas, onRemove }: { comp: RFQComp; quotas: QuotaR
 };
 
 /* ─── Add component picker ─── */
-const AddCompPicker = ({ onAdd }: { onAdd: (t: ComponentType) => void }) => {
+const AddCompPicker = ({ onAdd, used }: { onAdd: (t: ComponentType) => void; used: ComponentType[] }) => {
   const [open, setOpen] = useState(false);
+  const allUsed = used.length >= ALL_COMP_TYPES.length;
   return (
     <div className="relative">
-      <button onClick={() => setOpen(!open)}
-        className="flex items-center gap-1.5 px-3 py-1.5 text-xs [font-family:'Inter',Helvetica] font-medium text-[#6100ff] border border-dashed border-[#a78bfa] rounded-lg hover:bg-[#f0ebff] transition-colors">
+      <button onClick={() => !allUsed && setOpen(!open)}
+        disabled={allUsed}
+        className={`flex items-center gap-1.5 px-3 py-1.5 text-xs [font-family:'Inter',Helvetica] font-medium border rounded-lg transition-colors ${
+          allUsed
+            ? "border-[#e5e7eb] text-[#c4c9d4] cursor-not-allowed"
+            : "text-[#6100ff] border-dashed border-[#a78bfa] hover:bg-[#f0ebff]"
+        }`}>
         <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
         Add Component
       </button>
       {open && (
-        <div className="absolute top-8 left-0 z-20 bg-white border border-[#e5e7eb] rounded-xl shadow-lg p-1.5 w-48">
-          {ALL_COMP_TYPES.map((t) => (
-            <button key={t} onClick={() => { onAdd(t); setOpen(false); }}
-              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] text-[#111] hover:bg-[#f0ebff] hover:text-[#6100ff] transition-colors">
-              <span>{compIcons[t]}</span>{t}
-            </button>
-          ))}
+        <div className="absolute top-8 left-0 z-20 bg-white border border-[#e5e7eb] rounded-xl shadow-lg p-1.5 w-52">
+          {ALL_COMP_TYPES.map((t) => {
+            const alreadyUsed = used.includes(t);
+            return (
+              <button key={t}
+                disabled={alreadyUsed}
+                onClick={() => { if (!alreadyUsed) { onAdd(t); setOpen(false); } }}
+                className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] transition-colors ${
+                  alreadyUsed
+                    ? "text-[#c4c9d4] cursor-not-allowed"
+                    : "text-[#111] hover:bg-[#f0ebff] hover:text-[#6100ff]"
+                }`}>
+                <span className="flex items-center gap-2">
+                  <span>{compIcons[t]}</span>{t}
+                </span>
+                {alreadyUsed && (
+                  <span className="text-[10px] text-[#c4c9d4] [font-family:'Inter',Helvetica]">Added</span>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
@@ -636,7 +656,7 @@ const ScenarioCard = ({
                 <p className="[font-family:'Inter',Helvetica] text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest">
                   Components
                 </p>
-                <AddCompPicker onAdd={onAddComp} />
+                <AddCompPicker onAdd={onAddComp} used={scenario.components.map(c => c.type)} />
               </div>
 
               {scenario.components.length === 0 ? (
@@ -779,20 +799,50 @@ export const RFQTabContent = ({ rfpId }: { rfpId: string }) => {
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap justify-end">
-              {["Edit RFQ","Duplicate Version","View Changes"].map(label => (
+              {/* Locked badge — shown when version is no longer a Draft */}
+              {activeVersion.status !== "Draft" && (
+                <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f8f9fb] border border-[#e5e7eb] text-[11px] [font-family:'Inter',Helvetica] text-[#6b7280]">
+                  <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
+                    <rect x="2" y="6" width="10" height="7" rx="1.5" stroke="#9ca3af" strokeWidth="1.2"/>
+                    <path d="M4.5 6V4a2.5 2.5 0 0 1 5 0v2" stroke="#9ca3af" strokeWidth="1.2" strokeLinecap="round"/>
+                  </svg>
+                  Read-only
+                </span>
+              )}
+
+              {/* Edit RFQ — Draft only */}
+              {activeVersion.status === "Draft" && (
+                <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
+                  Edit RFQ
+                </button>
+              )}
+
+              {/* Always-available secondary actions */}
+              {["Duplicate Version","View Changes"].map(label => (
                 <button key={label}
                   className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
                   {label}
                 </button>
               ))}
+
               <button onClick={() => navigate(`/rfp/${rfpId}/rfq/${activeVersionId}`)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors whitespace-nowrap">
                 Open Full View
                 <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
               </button>
-              <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
-                Send to Ops
-              </button>
+
+              {/* Send to Ops — Draft only; when locked show Create New Version */}
+              {activeVersion.status === "Draft" ? (
+                <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
+                  Send to Ops
+                </button>
+              ) : (
+                <button onClick={addVersion}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
+                  <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
+                  Create New Version
+                </button>
+              )}
             </div>
           </div>
         </div>
