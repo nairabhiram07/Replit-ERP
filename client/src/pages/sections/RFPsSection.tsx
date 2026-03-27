@@ -87,7 +87,7 @@ const HubSpotBadge = () => (
   Fixed: RFP no.(175) + Client ID(125) + Objective(240) + Status(130) + Owner(195) + RFQs(75) + Deadline(148) + Action(52) = 1140px
   Client → 1fr (fills the rest, e.g. ~228px on 1368px, much more on wider screens)
 */
-const COLS = "175px 125px 1fr 240px 130px 195px 75px 148px 52px";
+const COLS = "175px 125px 1fr 1fr 130px 195px 75px 148px 52px";
 
 const TH = ({ label, center }: { label: string; center?: boolean }) => (
   <div
