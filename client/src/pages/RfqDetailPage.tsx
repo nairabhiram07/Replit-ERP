@@ -22,36 +22,92 @@ interface RFQVersion {
 
 /* ─── Seed data ─── */
 const initVersions: RFQVersion[] = [
-  { id: "v2", name: "RFQ v2", status: "Draft",          updatedAt: "Mar 22, 2024", updatedBy: "James Miller", parent: "v1" },
-  { id: "v1", name: "RFQ v1", status: "Changes Suggested", updatedAt: "Mar 17, 2024", updatedBy: "Ops Team"  },
+  {
+    id: "v2", name: "RFQ v2", status: "Draft",
+    updatedAt: "Mar 22, 2024", updatedBy: "James Miller", parent: "v1",
+  },
+  {
+    id: "v1", name: "RFQ v1", status: "Changes Suggested",
+    updatedAt: "Mar 17, 2024", updatedBy: "Ops — Priya Nair",
+  },
 ];
 
 const initScenarios: Scenario[] = [
   {
-    id: "s1", name: "Scenario 1", status: "Draft",
-    sampleSize: 1000, timeline: "15 – 20 business days",
+    id: "s1",
+    name: "Scenario A — IT Decision Makers (Online)",
+    status: "Reviewed",
+    sampleSize: 800,
+    timeline: "18 – 22 business days",
     quotas: [
-      { type: "Gender", value: "50%",  indicator: "Fixed" },
-      { type: "Age 25–44", value: "40%", indicator: "Min" },
-      { type: "Income >$50k", value: "30%", indicator: "Min" },
+      { type: "Job Title — C-Suite / VP",        value: "30%",  indicator: "Min"   },
+      { type: "Job Title — Director / Manager",   value: "50%",  indicator: "Min"   },
+      { type: "Company Size — 1,000–4,999 emp.",  value: "40%",  indicator: "Min"   },
+      { type: "Company Size — 5,000+ emp.",        value: "35%",  indicator: "Min"   },
+      { type: "Industry — Financial Services",     value: "100%", indicator: "Fixed" },
+      { type: "Region — North America",            value: "50%",  indicator: "Fixed" },
+      { type: "Region — EMEA",                     value: "30%",  indicator: "Fixed" },
+      { type: "Region — APAC",                     value: "20%",  indicator: "Fixed" },
     ],
-    methodology: "CAWI", components: [
-      { id: "c1", type: "Scope",         notes: "Online panel, 18+ adults, nationwide." },
-      { id: "c2", type: "Geography",     notes: "US, UK, Australia." },
-      { id: "c3", type: "Pricing",       notes: "TBD pending feasibility." },
+    methodology: "CAWI",
+    components: [
+      {
+        id: "c1", type: "Scope",
+        notes: "B2B online panel targeting IT and finance decision-makers at enterprise companies (1,000+ employees) in the financial services sector. Respondents must be involved in or influence ERP/CRM procurement decisions.",
+      },
+      {
+        id: "c2", type: "Configuration",
+        notes: "Survey length: 15 min. Languages: English, German, French. Device: Desktop-optimised. Screening: Must have participated in a technology procurement in the last 24 months.",
+      },
+      {
+        id: "c3", type: "Geography",
+        notes: "North America (US + Canada): 400 completes. EMEA (UK, Germany, France): 240 completes. APAC (Australia, Singapore, Japan): 160 completes. All markets to be delivered simultaneously.",
+      },
+      {
+        id: "c4", type: "Quota Builder",
+        notes: "Hard quotas on region and industry. Soft quotas on job title and company size. Interlocked quota on Region × Seniority to avoid over-indexing on APAC C-suite.",
+      },
+      {
+        id: "c5", type: "Pricing",
+        notes: "Estimated CPI: $45–$60 USD per complete (online B2B panel). Total estimate: $36,000–$48,000 for n=800. IR assumption: 12–15%. Fieldwork buffer: +10% over-recruitment.",
+      },
+      {
+        id: "c6", type: "Notes",
+        notes: "Ops flagged potential capacity constraints in APAC (Japan). If Japan feasibility < 50 completes, replace with South Korea. Pre-sales to confirm by Mar 25.",
+      },
     ],
     expanded: true,
   },
   {
-    id: "s2", name: "Scenario 2", status: "Needs Changes",
-    sampleSize: 500, timeline: "10 – 12 business days",
+    id: "s2",
+    name: "Scenario B — Finance Module Users (CATI Boost)",
+    status: "Needs Changes",
+    sampleSize: 200,
+    timeline: "12 – 15 business days",
     quotas: [
-      { type: "Gender", value: "60% F", indicator: "Fixed" },
-      { type: "Age 18–35", value: "70%", indicator: "Min" },
+      { type: "Department — Finance / Accounting",  value: "60%",  indicator: "Fixed" },
+      { type: "Department — Operations / IT",        value: "40%",  indicator: "Fixed" },
+      { type: "Seniority — Senior Manager+",         value: "50%",  indicator: "Min"   },
+      { type: "ERP Experience — Active SAP / Oracle",value: "70%",  indicator: "Min"   },
     ],
-    methodology: "CATI", components: [
-      { id: "c4", type: "Scope",         notes: "Telephone recruits, screened." },
-      { id: "c5", type: "Configuration", notes: "CATI script in English only." },
+    methodology: "CATI",
+    components: [
+      {
+        id: "c7", type: "Scope",
+        notes: "Telephone interview with active finance module users at Global Finance Corp. client sites. Screened for daily use of ERP software (SAP, Oracle, or legacy in-house system).",
+      },
+      {
+        id: "c8", type: "Configuration",
+        notes: "Interview length: 20 min CATI. Script in English only. Dialling hours: 9 AM – 5 PM respondent local time. All calls recorded with consent. Supervisor monitoring for first 20 interviews.",
+      },
+      {
+        id: "c9", type: "Geography",
+        notes: "US only. Target offices: New York HQ, Chicago ops centre, Dallas technology hub. Respondent list to be provided by client (internal staff). Estimated list size: 800 contacts.",
+      },
+      {
+        id: "c10", type: "Notes",
+        notes: "Ops change requested (v1 → v2): original n=300 reduced to n=200 due to client list size constraints. Pre-sales confirmed acceptance on Mar 21. Budget to be revised accordingly.",
+      },
     ],
     expanded: false,
   },
@@ -379,12 +435,32 @@ const ScenarioCard = ({
   );
 };
 
-/* ─── Chat messages (reused from RFP screen) ─── */
+/* ─── Chat messages ─── */
 const chatMessages = [
-  { id: 1, author: "James Miller", initials: "JM", color: "#f59e0b", time: "10:42 AM", text: "Scenario 2 sample size may need to drop — ops flagged capacity issues in APAC." },
-  { id: 2, author: "Ops — Priya",  initials: "OP", color: "#14b8a6", time: "11:05 AM", text: "Confirmed. We can do 400 max in AU. UK is fine at 200." },
-  { id: 3, author: "Anika Rao",    initials: "AR", color: "#0ea5e9", time: "11:30 AM", text: "Updating Scenario 2 now. Should I split AU + UK into separate components?" },
-  { id: 4, author: "James Miller", initials: "JM", color: "#f59e0b", time: "11:45 AM", text: "Yes please — easier for ops to sign off individually." },
+  {
+    id: 1, author: "James Miller", initials: "JM", color: "#f59e0b", time: "Mar 18 · 9:12 AM",
+    text: "Shared RFQ v1 with Ops. Scenario A needs Japan feasibility check before we lock n=800.",
+  },
+  {
+    id: 2, author: "Ops — Priya Nair", initials: "PN", color: "#14b8a6", time: "Mar 19 · 11:40 AM",
+    text: "Japan panel capacity is ~40 completes max in 3 weeks. Recommend replacing Japan with South Korea or reducing APAC to n=130.",
+  },
+  {
+    id: 3, author: "Anika Rao", initials: "AR", color: "#0ea5e9", time: "Mar 19 · 2:15 PM",
+    text: "Client prefers Japan specifically. Can we extend the field period by 5 days to hit n=50?",
+  },
+  {
+    id: 4, author: "Ops — Priya Nair", initials: "PN", color: "#14b8a6", time: "Mar 20 · 9:00 AM",
+    text: "Extended fieldwork to 25 days should give us Japan ~55 completes. Acceptable. Also flagged Scenario B — client list is 800, not 1,200. n=300 isn't feasible. Suggested n=200.",
+  },
+  {
+    id: 5, author: "James Miller", initials: "JM", color: "#f59e0b", time: "Mar 21 · 10:30 AM",
+    text: "Confirmed n=200 for Scenario B. Updating v2 now with all ops changes applied. Timeline revised to 25 days for Scenario A.",
+  },
+  {
+    id: 6, author: "Lena Hoffman", initials: "LH", color: "#8b5cf6", time: "Mar 22 · 3:00 PM",
+    text: "Pricing updated in Scenario A components — CPI range now $48–$62 for Japan inclusion. Total now $38,400–$49,600. Good to go once James signs off.",
+  },
 ];
 
 const ChatPanel = ({ open, onToggle }: { open: boolean; onToggle: () => void }) => (
