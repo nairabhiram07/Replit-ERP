@@ -80,11 +80,14 @@ const HubSpotBadge = () => (
 );
 
 /*
-  9-column grid — all fixed except Objective which takes remaining space.
-  Fixed: RFP no.(160) + Client ID(110) + Client(260) + Status(110) + Owner(170) + RFQs(65) + Deadline(130) + Action(48) = 1053px
-  Objective → 1fr (fills remainder, ~315px on a 1368px content area — narrower than before)
+  9-column grid.
+  Objective is capped at a fixed 240px so it never balloon on wide viewports.
+  Client takes 1fr — company names always benefit from extra width.
+  All other columns are fixed.
+  Fixed: RFP no.(175) + Client ID(125) + Objective(240) + Status(130) + Owner(195) + RFQs(75) + Deadline(148) + Action(52) = 1140px
+  Client → 1fr (fills the rest, e.g. ~228px on 1368px, much more on wider screens)
 */
-const COLS = "160px 110px 260px 1fr 110px 170px 65px 130px 48px";
+const COLS = "175px 125px 1fr 240px 130px 195px 75px 148px 52px";
 
 const TH = ({ label, center }: { label: string; center?: boolean }) => (
   <div
