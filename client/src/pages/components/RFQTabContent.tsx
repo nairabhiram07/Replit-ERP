@@ -1,5 +1,6 @@
 import { useState, useRef, ReactNode } from "react";
 import { useLocation } from "wouter";
+import { RFQOpsView } from "./RFQOpsView";
 
 /* ─── Types ─── */
 type VersionStatus = "Draft" | "Sent to Ops" | "Under Review" | "Changes Suggested" | "Finalized" | "Sent to Client";
@@ -102,7 +103,7 @@ const Chip = ({ label, bg, text }: { label: string; bg: string; text: string }) 
   <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium [font-family:'Inter',Helvetica]"
     style={{ backgroundColor: bg, color: text }}>{label}</span>
 );
-const FieldLabel = ({ children }: { children: React.ReactNode }) => (
+const FieldLabel = ({ children }: { children: ReactNode }) => (
   <p className="[font-family:'Inter',Helvetica] text-xs font-medium text-[#111] mb-1.5">{children}</p>
 );
 const inputCls = "w-full px-3 py-2 border border-[#dcdfe6] rounded-lg text-sm [font-family:'Inter',Helvetica] text-[#111] focus:outline-none focus:border-[#6100ff] bg-white placeholder-[#bfc4cc]";
@@ -1006,7 +1007,9 @@ const VersionPanel = ({
 );
 
 /* ─── Main exported component ─── */
-export const RFQTabContent = ({ rfpId }: { rfpId: string }) => {
+export type AppRole = "pre-sales" | "ops";
+
+export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; role?: AppRole }) => {
   const [, navigate] = useLocation();
   const [versions, setVersions]          = useState<RFQVersion[]>(initVersions);
   const [activeVersionId, setActive]     = useState("v2");
@@ -1061,136 +1064,162 @@ export const RFQTabContent = ({ rfpId }: { rfpId: string }) => {
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap justify-end">
-              {/* Locked badge — shown when version is no longer a Draft */}
-              {activeVersion.status !== "Draft" && (
-                <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f8f9fb] border border-[#e5e7eb] text-[11px] [font-family:'Inter',Helvetica] text-[#6b7280]">
-                  <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
-                    <rect x="2" y="6" width="10" height="7" rx="1.5" stroke="#9ca3af" strokeWidth="1.2"/>
-                    <path d="M4.5 6V4a2.5 2.5 0 0 1 5 0v2" stroke="#9ca3af" strokeWidth="1.2" strokeLinecap="round"/>
-                  </svg>
-                  Read-only
-                </span>
-              )}
-
-              {/* Edit RFQ — Draft only */}
-              {activeVersion.status === "Draft" && (
-                <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
-                  Edit RFQ
-                </button>
-              )}
-
-              {/* Always-available secondary actions */}
-              <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
-                Duplicate Version
-              </button>
-              <button
-                onClick={() => setShowVCModal(true)}
-                className={`px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border transition-colors whitespace-nowrap ${
-                  activeVersion.status === "Changes Suggested"
-                    ? "bg-[#fffbeb] border-[#fcd34d] text-[#92400e] hover:bg-[#fef3c7]"
-                    : "bg-white border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb]"
-                }`}>
-                {activeVersion.status === "Changes Suggested"
-                  ? <span className="flex items-center gap-1.5">
-                      <svg width="10" height="10" viewBox="0 0 12 12" fill="none" className="flex-shrink-0"><circle cx="6" cy="6" r="5" stroke="#f59e0b" strokeWidth="1.2"/><path d="M6 4v2.5M6 8h.01" stroke="#f59e0b" strokeWidth="1.2" strokeLinecap="round"/></svg>
-                      View Changes
-                    </span>
-                  : "View Changes"
-                }
-              </button>
-
-              <button onClick={() => navigate(`/rfp/${rfpId}/rfq/${activeVersionId}`)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors whitespace-nowrap">
-                Open Full View
-                <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              </button>
-
-              {/* Send to Ops — Draft only; when locked show Create New Version */}
-              {activeVersion.status === "Draft" ? (
-                <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
-                  Send to Ops
-                </button>
+              {role === "ops" ? (
+                /* ── OPS actions ── */
+                <>
+                  <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#ede9fe] border border-[#c4b5fd] text-[11px] [font-family:'Inter',Helvetica] text-[#5b21b6] font-medium">
+                    <svg width="9" height="9" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="#7c3aed" strokeWidth="1.2"/><path d="M5 3v2.5M5 7h.01" stroke="#7c3aed" strokeWidth="1.2" strokeLinecap="round"/></svg>
+                    Review Mode
+                  </span>
+                  <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
+                    Return to Pre-sales
+                  </button>
+                  <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
+                    <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M2 9l5 5L16 4" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    Submit Review
+                  </button>
+                </>
               ) : (
-                <button onClick={addVersion}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
-                  <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
-                  Create New Version
-                </button>
+                /* ── PRE-SALES actions ── */
+                <>
+                  {/* Locked badge — shown when version is no longer a Draft */}
+                  {activeVersion.status !== "Draft" && (
+                    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f8f9fb] border border-[#e5e7eb] text-[11px] [font-family:'Inter',Helvetica] text-[#6b7280]">
+                      <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
+                        <rect x="2" y="6" width="10" height="7" rx="1.5" stroke="#9ca3af" strokeWidth="1.2"/>
+                        <path d="M4.5 6V4a2.5 2.5 0 0 1 5 0v2" stroke="#9ca3af" strokeWidth="1.2" strokeLinecap="round"/>
+                      </svg>
+                      Read-only
+                    </span>
+                  )}
+
+                  {/* Edit RFQ — Draft only */}
+                  {activeVersion.status === "Draft" && (
+                    <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
+                      Edit RFQ
+                    </button>
+                  )}
+
+                  <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
+                    Duplicate Version
+                  </button>
+                  <button
+                    onClick={() => setShowVCModal(true)}
+                    className={`px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border transition-colors whitespace-nowrap ${
+                      activeVersion.status === "Changes Suggested"
+                        ? "bg-[#fffbeb] border-[#fcd34d] text-[#92400e] hover:bg-[#fef3c7]"
+                        : "bg-white border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb]"
+                    }`}>
+                    {activeVersion.status === "Changes Suggested"
+                      ? <span className="flex items-center gap-1.5">
+                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" className="flex-shrink-0"><circle cx="6" cy="6" r="5" stroke="#f59e0b" strokeWidth="1.2"/><path d="M6 4v2.5M6 8h.01" stroke="#f59e0b" strokeWidth="1.2" strokeLinecap="round"/></svg>
+                          View Changes
+                        </span>
+                      : "View Changes"
+                    }
+                  </button>
+
+                  <button onClick={() => navigate(`/rfp/${rfpId}/rfq/${activeVersionId}`)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors whitespace-nowrap">
+                    Open Full View
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  </button>
+
+                  {activeVersion.status === "Draft" ? (
+                    <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
+                      Send to Ops
+                    </button>
+                  ) : (
+                    <button onClick={addVersion}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
+                      <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
+                      Create New Version
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>
         </div>
 
-        {/* Ops banner */}
-        {activeVersion.status === "Changes Suggested" && (
-          <div className="flex items-center gap-3 p-3.5 bg-[#fffbeb] border border-[#fcd34d] rounded-xl">
-            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className="flex-shrink-0">
-              <circle cx="10" cy="10" r="9" stroke="#f59e0b" strokeWidth="1.5"/>
-              <path d="M10 6v4M10 13h.01" stroke="#f59e0b" strokeWidth="1.5" strokeLinecap="round"/>
-            </svg>
-            <div className="flex-1 min-w-0">
-              <p className="[font-family:'Inter',Helvetica] font-semibold text-[#92400e] text-xs">Ops suggested changes on this version</p>
-              <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#b45309]">Review highlighted fields and accept or reject each change before creating a new version.</p>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <button onClick={() => setShowVCModal(true)}
-                className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#fcd34d] text-[#92400e] hover:bg-[#fffbeb] transition-colors">
-                View Changes
-              </button>
-              <button onClick={addVersion}
-                className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-[#f59e0b] text-white hover:bg-[#d97706] transition-colors whitespace-nowrap">
-                Accept All & Create v{versions.length + 1}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Scenarios */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h3 className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Scenarios</h3>
-              <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] mt-0.5">Each scenario defines a distinct sample configuration.</p>
-            </div>
-            <button onClick={newScene}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2e256a] hover:bg-[#231c58] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-semibold transition-colors">
-              <svg width="12" height="12" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
-              Create Scenario
-            </button>
-          </div>
-
-          {scenarios.length === 0 ? (
-            <div className="flex flex-col items-center py-16 text-center bg-white border border-[#e5e7eb] rounded-xl">
-              <div className="w-12 h-12 rounded-xl bg-[#f0ebff] flex items-center justify-center mb-3">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round">
-                  <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+        {role === "ops" ? (
+          /* ── OPS REVIEW WORKSPACE ── */
+          <RFQOpsView scenarios={scenarios} activeVersion={activeVersion} />
+        ) : (
+          /* ── PRE-SALES WORKSPACE ── */
+          <>
+            {/* Ops banner */}
+            {activeVersion.status === "Changes Suggested" && (
+              <div className="flex items-center gap-3 p-3.5 bg-[#fffbeb] border border-[#fcd34d] rounded-xl">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className="flex-shrink-0">
+                  <circle cx="10" cy="10" r="9" stroke="#f59e0b" strokeWidth="1.5"/>
+                  <path d="M10 6v4M10 13h.01" stroke="#f59e0b" strokeWidth="1.5" strokeLinecap="round"/>
                 </svg>
+                <div className="flex-1 min-w-0">
+                  <p className="[font-family:'Inter',Helvetica] font-semibold text-[#92400e] text-xs">Ops suggested changes on this version</p>
+                  <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#b45309]">Review highlighted fields and accept or reject each change before creating a new version.</p>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <button onClick={() => setShowVCModal(true)}
+                    className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#fcd34d] text-[#92400e] hover:bg-[#fffbeb] transition-colors">
+                    View Changes
+                  </button>
+                  <button onClick={addVersion}
+                    className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-[#f59e0b] text-white hover:bg-[#d97706] transition-colors whitespace-nowrap">
+                    Accept All & Create v{versions.length + 1}
+                  </button>
+                </div>
               </div>
-              <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm mb-1">No scenarios yet</p>
-              <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] max-w-xs mb-4">Create a scenario to define sample size, quotas, methodology, and components.</p>
-              <button onClick={newScene}
-                className="flex items-center gap-2 px-4 py-2 bg-[#6100ff] hover:bg-[#4b00cc] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-medium transition-colors">
-                <svg width="12" height="12" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
-                Create Scenario
-              </button>
+            )}
+
+            {/* Scenarios */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h3 className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Scenarios</h3>
+                  <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] mt-0.5">Each scenario defines a distinct sample configuration.</p>
+                </div>
+                <button onClick={newScene}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2e256a] hover:bg-[#231c58] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-semibold transition-colors">
+                  <svg width="12" height="12" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
+                  Create Scenario
+                </button>
+              </div>
+
+              {scenarios.length === 0 ? (
+                <div className="flex flex-col items-center py-16 text-center bg-white border border-[#e5e7eb] rounded-xl">
+                  <div className="w-12 h-12 rounded-xl bg-[#f0ebff] flex items-center justify-center mb-3">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round">
+                      <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                  </div>
+                  <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm mb-1">No scenarios yet</p>
+                  <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] max-w-xs mb-4">Create a scenario to define sample size, quotas, methodology, and components.</p>
+                  <button onClick={newScene}
+                    className="flex items-center gap-2 px-4 py-2 bg-[#6100ff] hover:bg-[#4b00cc] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-medium transition-colors">
+                    <svg width="12" height="12" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
+                    Create Scenario
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {scenarios.map((s) => (
+                    <ScenarioCard
+                      key={s.id}
+                      scenario={s}
+                      onToggle={() => toggle(s.id)}
+                      onMethodology={(m) => setMeth(s.id, m)}
+                      onAddComp={(t) => addComp(s.id, t)}
+                      onRemoveComp={(cid) => rmComp(s.id, cid)}
+                      onDuplicate={() => dupScene(s.id)}
+                      onDelete={() => delScene(s.id)}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="space-y-3">
-              {scenarios.map((s) => (
-                <ScenarioCard
-                  key={s.id}
-                  scenario={s}
-                  onToggle={() => toggle(s.id)}
-                  onMethodology={(m) => setMeth(s.id, m)}
-                  onAddComp={(t) => addComp(s.id, t)}
-                  onRemoveComp={(cid) => rmComp(s.id, cid)}
-                  onDuplicate={() => dupScene(s.id)}
-                  onDelete={() => delScene(s.id)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+          </>
+        )}
       </div>
 
       {/* View Changes modal */}

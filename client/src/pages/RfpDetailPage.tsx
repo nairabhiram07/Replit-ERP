@@ -938,8 +938,16 @@ const RfpNotFound = ({ id }: { id: string }) => {
 export const RfpDetailPage = (): JSX.Element => {
   const [, navigate] = useLocation();
   const [, params]   = useRoute("/rfp/:id");
-  const [activeTab, setActiveTab] = useState<TabId>("overview");
-  const [chatOpen, setChatOpen]   = useState(true);
+  const [activeTab, setActiveTab]     = useState<TabId>("overview");
+  const [chatOpen, setChatOpen]       = useState(true);
+  const [role, setRole]               = useState<"pre-sales" | "ops">("pre-sales");
+  const [roleMenuOpen, setRoleMenu]   = useState(false);
+
+  const USERS = {
+    "pre-sales": { name: "Alex Hales",  initials: "AH", color: "#f59e0b", dept: "Pre-sales" },
+    "ops":       { name: "Priya Nair",  initials: "PN", color: "#0d9488", dept: "Operations" },
+  } as const;
+  const currentUser = USERS[role];
 
   const id  = params?.id ?? "";
   const rfp = rfpDetailMap[id];
@@ -971,10 +979,56 @@ export const RfpDetailPage = (): JSX.Element => {
             <span className="[font-family:'Inter',Helvetica] font-normal text-white text-sm opacity-80">Updated 7 minutes ago</span>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-[#f59e0b] flex items-center justify-center text-white text-xs font-bold">AH</div>
-          <span className="[font-family:'Inter',Helvetica] font-normal text-white text-sm">Alex Hales</span>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        <div className="relative">
+          <button
+            onClick={() => setRoleMenu(x => !x)}
+            className="flex items-center gap-3 cursor-pointer hover:opacity-90 transition-opacity"
+          >
+            <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold"
+              style={{ backgroundColor: currentUser.color }}>
+              {currentUser.initials}
+            </div>
+            <div className="text-left">
+              <p className="[font-family:'Inter',Helvetica] font-medium text-white text-sm leading-tight">{currentUser.name}</p>
+              <p className="[font-family:'Inter',Helvetica] text-[10px] text-white opacity-60 leading-tight">{currentUser.dept}</p>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className={`transition-transform ${roleMenuOpen ? "rotate-180" : ""}`}>
+              <path d="M4 6l4 4 4-4" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+
+          {roleMenuOpen && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setRoleMenu(false)} />
+              <div className="absolute top-12 right-0 bg-white rounded-xl shadow-2xl border border-[#e5e7eb] py-2 w-60 z-50">
+              <p className="text-[10px] uppercase tracking-wider text-[#9ca3af] font-semibold px-3 pb-1.5 pt-0.5 border-b border-[#f0f2f5]">
+                Switch Role
+              </p>
+              {(Object.entries(USERS) as [keyof typeof USERS, (typeof USERS)[keyof typeof USERS]][]).map(([r, u]) => (
+                <button
+                  key={r}
+                  onClick={() => { setRole(r); setRoleMenu(false); }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-[#f6f8fa] transition-colors"
+                  style={{ backgroundColor: role === r ? "#f0ebff" : undefined }}
+                >
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[11px] font-bold flex-shrink-0"
+                    style={{ backgroundColor: u.color }}>
+                    {u.initials}
+                  </div>
+                  <div className="flex-1 text-left">
+                    <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-[13px]">{u.name}</p>
+                    <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">{u.dept}</p>
+                  </div>
+                  {role === r && (
+                    <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                      <path d="M2 7l3.5 3.5L12 3" stroke="#6100ff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  )}
+                </button>
+              ))}
+            </div>
+            </>
+          )}
         </div>
       </header>
 
@@ -1064,7 +1118,7 @@ export const RfpDetailPage = (): JSX.Element => {
           {/* Tab content */}
           <div className="flex-1 px-9 py-6">
             {activeTab === "overview"  && <OverviewTab rfp={rfp} onOpenRFQ={() => setActiveTab("rfq")} />}
-            {activeTab === "rfq"       && <RFQTabContent rfpId={rfp.id} />}
+            {activeTab === "rfq"       && <RFQTabContent rfpId={rfp.id} role={role} />}
             {activeTab === "proposal"  && <ProposalTab rfp={rfp} />}
             {activeTab === "activity"  && <ActivityTab />}
           </div>

@@ -1,0 +1,463 @@
+Design the **RFQ workspace with separate role-based views for Pre-sales and Operations**, while keeping the same underlying RFQ versioning and scenario structure.
+
+The goal is to make the RFQ workflow clearer by showing different interfaces based on user role, instead of forcing both teams into the same screen behavior.
+
+Base the structure on the old RFQ flow, but redesign it in the new UI system.
+
+---
+
+# Core Logic
+
+The RFQ workflow is:
+
+Create RFQ
+→ Create Scenario
+→ Select Methodology (CATI / CAWI / CAPI)
+→ Add Components inside Scenario
+→ Duplicate Scenario if needed
+→ Pre-sales submits to Ops
+→ Ops reviews and suggests changes
+→ Pre-sales reviews those changes
+→ New RFQ version is created
+→ Final RFQ is sent to client
+
+---
+
+# Shared Workspace Structure
+
+Use a common shell for both roles:
+
+## Left Panel
+
+**RFQ Versions Sidebar** (collapsible)
+
+## Center
+
+**RFQ Main Workspace**
+
+## Right Panel
+
+**Common Chat Panel**
+
+The chat should be shared and not role-specific.
+
+---
+
+# LEFT PANEL: RFQ VERSION SIDEBAR
+
+This stays the same for both roles.
+
+Include:
+
+* Header: `RFQ Versions`
+* Button: `+ New RFQ Version`
+* List of versions:
+
+  * RFQ v1
+  * RFQ v2
+  * RFQ v3
+
+Each version item should show:
+
+* version name
+* status badge
+* updated by
+* updated date
+
+Possible statuses:
+
+* Draft
+* Ready for Ops Review
+* Under Ops Review
+* Changes Suggested
+* Pre-sales Revising
+* Finalized
+* Sent to Client
+
+The active version should be clearly highlighted.
+
+---
+
+# ROLE 1: PRE-SALES VIEW
+
+This is the primary authoring and revision workspace.
+
+Pre-sales should be able to:
+
+* create and edit RFQ
+* create scenarios
+* select methodology
+* add and edit components
+* duplicate scenarios
+* send RFQ to Ops
+* review Ops suggestions
+* create next RFQ version
+* finalize and send to client
+
+---
+
+## PRE-SALES VIEW LAYOUT
+
+### Top Header
+
+Show:
+
+* RFQ version name
+* linked RFP
+* status
+* owner
+* last updated
+
+Actions:
+
+* Edit RFQ
+* Duplicate Version
+* Send to Ops
+* Review Changes
+* Finalize Version
+* Send to Client
+
+---
+
+## PRE-SALES MAIN CONTENT
+
+Structure content in this order:
+
+### 1. RFQ Summary Card
+
+Compact top section with:
+
+* RFQ title
+* objective / notes
+* overall timeline
+* total scenarios count
+* total methodologies used
+
+---
+
+### 2. Scenario List
+
+Each scenario appears as a large modular card.
+
+Each scenario should include:
+
+#### Scenario Header
+
+* Scenario name (editable)
+* scenario tag like S1, S2
+* scenario status
+* actions:
+
+  * Edit
+  * Duplicate
+  * Delete
+
+#### Scenario Fields
+
+* Sample size
+* Quota table
+* Timeline in business days
+
+---
+
+### 3. Methodology Selector
+
+Inside each scenario, show one methodology selection area.
+
+Options:
+
+* CATI
+* CAWI
+* CAPI
+
+Only one methodology can be active per scenario.
+
+Use clear visual selection cards.
+
+---
+
+### 4. Components Section
+
+After methodology is selected, allow adding components.
+
+Button:
+`+ Add Component`
+
+Possible components:
+
+* Scope
+* Configurations
+* Geography
+* Notes
+* Attachments
+* Quota Builder
+* Pricing
+
+Each component should be displayed as an expandable card with editable fields.
+
+---
+
+### 5. Duplicate Scenario Flow
+
+Pre-sales can duplicate an existing scenario to quickly create another variation.
+
+The duplicated scenario should inherit:
+
+* methodology
+* components
+* structure
+* values
+
+Then allow edits independently.
+
+---
+
+## PRE-SALES CHANGES REVIEW MODE
+
+This is a very important separate state in the same screen.
+
+When Ops has submitted suggestions, Pre-sales should see a **Review Changes mode**.
+
+### In this mode:
+
+* changed fields are highlighted
+* old value and new suggested value are shown side by side
+* each change can be:
+
+  * accepted
+  * rejected
+  * edited further
+
+Example:
+Sample Size
+Old: 1200
+Suggested: 900
+
+Geography
+Old: Mumbai only
+Suggested: Mumbai + Pune
+
+This should feel like a structured comparison panel, not just comments.
+
+---
+
+## PRE-SALES VERSION CREATION
+
+After reviewing Ops changes:
+
+* Pre-sales clicks `Create New Version`
+* system creates RFQ v2 / v3
+* accepted changes carry forward
+* rejected changes are ignored
+* old version remains visible in version history
+
+This is critical to the workflow and should be visible in the UX.
+
+---
+
+# ROLE 2: OPERATIONS VIEW
+
+Operations should **not** see the same editing-heavy interface as Pre-sales.
+
+Ops view should be focused on:
+
+* reviewing submitted RFQ versions
+* checking feasibility
+* suggesting changes
+* commenting on components
+* marking items as feasible / not feasible / needs discussion
+
+Ops should not feel like they are authoring the RFQ from scratch.
+
+---
+
+## OPS VIEW LAYOUT
+
+### Top Header
+
+Show:
+
+* RFQ version name
+* status
+* submitted by
+* submission date
+* linked RFP
+
+Actions:
+
+* Check Feasibility
+* Suggest Changes
+* Return to Pre-sales
+
+No heavy authoring actions like create scenario or duplicate version should be primary in this view.
+
+---
+
+## OPS MAIN CONTENT
+
+Show the same scenario structure, but in **review mode**.
+
+Each scenario card should show:
+
+### Scenario Overview
+
+* Scenario name
+* sample size
+* quotas
+* timeline
+* selected methodology
+
+### Components Review List
+
+Each component is displayed with:
+
+* current submitted value
+* feasibility status selector
+* suggestion field
+* note field
+
+---
+
+## FEASIBILITY CONTROLS
+
+For each component, Ops can mark:
+
+* Feasible
+* Not Feasible
+* Needs Discussion
+
+This should be easy and fast to use.
+
+Use pill selectors, dropdowns, or segmented status controls.
+
+---
+
+## OPS SUGGESTED CHANGES UI
+
+For editable review fields, Ops should be able to propose revised values.
+
+Show:
+
+* Current value
+* Suggested new value
+
+This could be in inline compare layout:
+Current | Suggested
+
+Examples:
+Pricing
+Current: ₹450 per interview
+Suggested: ₹520 per interview
+
+Timeline
+Current: 5 business days
+Suggested: 7 business days
+
+---
+
+## OPS REVIEW SUMMARY PANEL
+
+At the bottom or as a sticky side card in main area, include a summary:
+
+* total scenarios reviewed
+* feasible items count
+* not feasible items count
+* needs discussion count
+* overall remarks
+
+CTA:
+`Submit Review to Pre-sales`
+
+---
+
+## OPS SUBMISSION RESULT
+
+Once Ops submits review:
+
+* RFQ status becomes `Changes Suggested` or `Reviewed`
+* Pre-sales sees review comparison state
+* Ops can still view the version, but not overwrite Pre-sales revision flow directly
+
+---
+
+# COMMON CHAT PANEL
+
+The right-side chat should remain identical for both roles.
+
+It should:
+
+* stay visible across versions
+* allow collaboration
+* support internal comments
+* not be tied to one tab only
+
+It should feel like a persistent workspace discussion thread.
+
+---
+
+# KEY UX DIFFERENCE BETWEEN ROLES
+
+## Pre-sales view should feel like:
+
+* builder
+* editor
+* owner
+* version creator
+
+## Ops view should feel like:
+
+* reviewer
+* feasibility checker
+* structured feedback provider
+
+Do not simply hide one or two buttons and call it role-based UX.
+The interaction pattern should actually feel different.
+
+---
+
+# DESIGN STYLE
+
+Use the new design language:
+
+* premium SaaS interface
+* modular cards
+* good whitespace
+* soft shadows
+* clear status badges
+* collapsible sections
+* sticky action bars
+* high readability
+
+---
+
+# IMPORTANT UX REQUIREMENTS
+
+* Preserve version history
+* Keep scenarios central to workflow
+* Methodology must come before components
+* Components should be modular
+* Review state should clearly show differences between old and suggested values
+* Ops should work in review mode, not build mode
+* Pre-sales should work in create/edit/revise mode
+
+---
+
+# DELIVERABLE
+
+Create two distinct but connected RFQ screens:
+
+## 1. Pre-sales RFQ View
+
+For creating, editing, duplicating, revising, and versioning RFQs
+
+## 2. Ops RFQ View
+
+For reviewing feasibility, suggesting changes, and sending review back
+
+Both should share:
+
+* the same RFQ versions sidebar
+* the same common chat panel
+* the same data model
+
+But the center workspace and actions must feel role-specific.
