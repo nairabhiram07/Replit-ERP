@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 
 type RFPStatus = "In Review" | "Draft" | "Active" | "Won" | "Closed";
 type RFPSource = "hubspot" | "manual";
@@ -101,6 +102,7 @@ const TH = ({ label, center }: { label: string; center?: boolean }) => (
 const allStatuses: RFPStatus[] = ["In Review", "Draft", "Active", "Won", "Closed"];
 
 export const RFPsSection = (): JSX.Element => {
+  const [, navigate] = useLocation();
   const [search, setSearch]             = useState("");
   const [sourceFilter, setSourceFilter] = useState<"All" | "Manual" | "Hubspot">("All");
   const [statusFilter, setStatusFilter] = useState("");
@@ -233,6 +235,7 @@ export const RFPsSection = (): JSX.Element => {
             return (
               <div
                 key={rfp.id}
+                onClick={() => navigate(`/rfp/${rfp.id}`)}
                 className={`grid items-center group cursor-pointer transition-colors ${!isLast ? "border-b border-[#ebebeb]" : ""} ${
                   highlight ? "bg-[#fffdf5] hover:bg-[#fffbec]" : "bg-white hover:bg-[#fafbfc]"
                 }`}

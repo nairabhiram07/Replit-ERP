@@ -1,0 +1,189 @@
+Design the **inside view of the new RFP screen** using the **old RFP workspace as the structural base**, but align it with the newer visual style from the new app.
+
+### Goal
+
+Create the internal RFP workspace layout for the new design system.
+
+### Key rules
+
+* **Keep the Overview tab exactly as-is in functionality and information hierarchy**
+* **Do not design the RFQ tab yet** — create the tab, but keep its content empty with a clean placeholder state
+* **Side chat should be common across the full workspace** and not tied only to Operate RFQ
+* **Add a new tab called `Latest Proposal Template`**
+* Base the workspace flow and information density on the old inside view, but visually adapt it to the new design language
+* The overall UI should feel modern, clean, structured, and easier to scan than the old version
+
+### Page structure
+
+Build the RFP inside page with:
+
+#### 1. Top header section
+
+Include:
+
+* RFP title
+* Client name
+* status badge
+* due date
+* owner / pre-sales team
+* quick action buttons on the right
+
+Suggested actions:
+
+* Edit RFP
+* View client overview
+* Share
+* More actions
+
+The header should feel compact and executive-friendly.
+
+---
+
+#### 2. Main workspace layout
+
+Use a **3-column layout** or flexible equivalent:
+
+* **Left / Main content area** → tabs and tab content
+* **Right side panel** → persistent common chat panel
+* Ensure the chat remains visible / accessible across all tabs
+
+The chat panel should:
+
+* be labeled clearly as collaboration/chat
+* support internal discussions
+* not be separated by module
+* remain consistent across Overview, RFQ, and Latest Proposal Template
+
+---
+
+#### 3. Tabs section
+
+Create these tabs in this order:
+
+1. Overview
+2. RFQ
+3. Latest Proposal Template
+
+#### Tab behaviors:
+
+* **Overview**
+  Keep same structure and content style as the current/old inside view. Do not reinvent this tab.
+
+* **RFQ**
+  Keep empty for now. Show a polished placeholder:
+
+  * “RFQ details will be added here”
+  * optional illustration / icon
+  * subtle empty state card
+
+* **Latest Proposal Template**
+  New tab for proposal template viewing and management.
+
+---
+
+### Latest Proposal Template tab design
+
+Design this tab as a practical working area for proposal preparation.
+
+Include sections like:
+
+#### A. Template header
+
+* Template name
+* version / last updated info
+* owner
+* status badge (Draft / Approved / In Review)
+
+Actions:
+
+* Edit template
+* Duplicate
+* Download
+* Preview
+* Use for proposal
+
+#### B. Template overview cards
+
+Show key metadata in small cards:
+
+* Methodology
+* Target market
+* Sample size
+* Deliverables
+* Timeline
+* Assumptions
+
+#### C. Template content area
+
+Use structured blocks/cards for:
+
+* Executive summary
+* Scope / methodology
+* Audience / sample definition
+* Deliverables
+* Timelines
+* Assumptions
+* Notes
+
+This should look like a readable proposal builder, not a plain text dump.
+
+#### D. Attachment / reference section
+
+Include area for:
+
+* proposal-related files
+* uploaded reference docs
+* mail trail / linked attachments if needed later
+
+#### E. Activity / version strip
+
+Small section showing:
+
+* last edited
+* by whom
+* latest version
+* recent changes
+
+---
+
+### Design style
+
+Follow the new design system:
+
+* soft modern cards
+* strong spacing and alignment
+* premium SaaS look
+* subtle borders and shadows
+* clean tab styling
+* readable typography
+* sticky header where useful
+* good use of whitespace
+* responsive layout
+
+### UX guidance
+
+* Keep the page modular and scalable
+* Make it easy to add future RFQ content later without redesigning the whole page
+* Common chat should feel like a workspace assistant/collaboration rail
+* Latest Proposal Template should feel actionable, not static
+* Avoid clutter from the old design
+* Improve hierarchy and navigation clarity
+
+### Empty states
+
+For tabs or sections without data, use polished empty states with:
+
+* icon
+* short supportive text
+* optional CTA
+
+### Output expectation
+
+Create a high-fidelity inside RFP workspace screen with:
+
+* old structure as reference
+* new UI language
+* Overview retained
+* common right-side chat
+* new Latest Proposal Template tab
+* RFQ tab intentionally empty for now

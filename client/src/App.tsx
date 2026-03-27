@@ -6,12 +6,14 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 
 import { RfpVar } from "@/pages/RfpVar";
+import { RfpDetailPage } from "@/pages/RfpDetailPage";
 
 function Router() {
   return (
     <Switch>
       {/* Add pages below */}
       <Route path="/" component={RfpVar} />
+      <Route path="/rfp/:id" component={RfpDetailPage} />
       {/* Fallback to 404 */}
       <Route component={NotFound} />
     </Switch>
