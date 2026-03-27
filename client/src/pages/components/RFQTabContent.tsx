@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, ReactNode } from "react";
 import { useLocation } from "wouter";
 
 /* ─── Types ─── */
@@ -121,6 +121,267 @@ const MethodologySelector = ({ value, onChange }: { value: Methodology; onChange
     ))}
   </div>
 );
+
+/* ─── View-changes types & seed data ─── */
+type ChangeDecision = "pending" | "accepted" | "rejected";
+interface SuggestedChange {
+  id: string;
+  component: ComponentType;
+  field: string;
+  before: string;
+  after: string;
+  opsNote?: string;
+  decision: ChangeDecision;
+}
+
+const INIT_CHANGES: SuggestedChange[] = [
+  {
+    id: "ch1", component: "Geography", field: "Respondents (N)",
+    before: "800", after: "720",
+    opsNote: "Japan panel capacity is ~40 completes max in 3 weeks. Reducing APAC to maintain feasibility.",
+    decision: "pending",
+  },
+  {
+    id: "ch2", component: "Geography", field: "Country / Market",
+    before: "North America · EMEA (UK, DE, FR) · APAC (AU, SG, Japan)",
+    after: "North America · EMEA (UK, DE, FR) · APAC (AU, SG, South Korea)",
+    opsNote: "Replacing Japan with South Korea — stronger panel depth for IT decision-makers.",
+    decision: "pending",
+  },
+  {
+    id: "ch3", component: "Pricing", field: "CPI ($ / resp)",
+    before: "$48", after: "$52",
+    opsNote: "Updated panel costs for APAC region. EMEA CPI unchanged.",
+    decision: "pending",
+  },
+  {
+    id: "ch4", component: "Pricing", field: "LOI Max (min)",
+    before: "15 min", after: "18 min",
+    opsNote: "Client added 3 additional questions in latest survey draft. LOI re-estimated.",
+    decision: "pending",
+  },
+  {
+    id: "ch5", component: "Configuration", field: "Question Language(s)",
+    before: "English · German · French",
+    after: "English · German · French · Korean",
+    opsNote: "Korean required for South Korea fieldwork. Translation scope to be confirmed with client.",
+    decision: "pending",
+  },
+  {
+    id: "ch6", component: "Scope", field: "Timeline",
+    before: "18 – 22 business days", after: "22 – 28 business days",
+    opsNote: "Extended to accommodate translation turnaround and Korean panel pre-screening.",
+    decision: "pending",
+  },
+];
+
+/* ─── View Changes Modal ─── */
+const ViewChangesModal = ({
+  onClose, onCreateVersion,
+}: {
+  onClose: () => void;
+  onCreateVersion: () => void;
+}) => {
+  const [changes, setChanges] = useState<SuggestedChange[]>(INIT_CHANGES);
+
+  const decide = (id: string, d: ChangeDecision) =>
+    setChanges(prev => prev.map(c => c.id === id ? { ...c, decision: d } : c));
+
+  const acceptAll = () =>
+    setChanges(prev => prev.map(c => c.decision === "pending" ? { ...c, decision: "accepted" } : c));
+
+  const pending  = changes.filter(c => c.decision === "pending").length;
+  const accepted = changes.filter(c => c.decision === "accepted").length;
+  const rejected = changes.filter(c => c.decision === "rejected").length;
+
+  /* Group by component */
+  const grouped: Record<string, SuggestedChange[]> = {};
+  changes.forEach(c => {
+    if (!grouped[c.component]) grouped[c.component] = [];
+    grouped[c.component].push(c);
+  });
+
+  const decisionBadge: Record<ChangeDecision, { label: string; cls: string; icon: ReactNode }> = {
+    accepted: {
+      label: "Accepted",
+      cls: "bg-[#dcfce7] text-[#166534]",
+      icon: <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#166534" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+    },
+    rejected: {
+      label: "Rejected",
+      cls: "bg-[#fee2e2] text-[#991b1b]",
+      icon: <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 2l8 8M10 2L2 10" stroke="#991b1b" strokeWidth="1.5" strokeLinecap="round"/></svg>,
+    },
+    pending: { label: "", cls: "", icon: null },
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-2xl w-[680px] max-h-[88vh] flex flex-col overflow-hidden"
+        onClick={e => e.stopPropagation()}>
+
+        {/* Modal header */}
+        <div className="px-6 py-4 border-b border-[#e5e7eb] flex-shrink-0">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm mb-0.5">
+                Suggested Changes by Ops
+              </p>
+              <div className="flex items-center gap-2 text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica]">
+                <span>Priya Nair — Mar 19, 2024</span>
+                <span>·</span>
+                <span>{changes.length} changes</span>
+                {pending > 0  && <><span>·</span><span className="text-[#92400e] font-semibold">{pending} pending</span></>}
+                {accepted > 0 && <><span>·</span><span className="text-[#166534] font-semibold">{accepted} accepted</span></>}
+                {rejected > 0 && <><span>·</span><span className="text-[#991b1b] font-semibold">{rejected} rejected</span></>}
+              </div>
+            </div>
+            <button onClick={onClose}
+              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[#f0f0f3] text-[#9ca3af] hover:text-[#111] transition-colors">
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+            </button>
+          </div>
+          <div className="mt-3 flex items-center gap-1.5 p-2.5 bg-[#fffbeb] border border-[#fcd34d] rounded-lg">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="flex-shrink-0">
+              <circle cx="8" cy="8" r="7" stroke="#f59e0b" strokeWidth="1.3"/>
+              <path d="M8 5v3.5M8 11h.01" stroke="#f59e0b" strokeWidth="1.3" strokeLinecap="round"/>
+            </svg>
+            <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#92400e]">
+              Review each change and accept or reject it. Accepted changes will be applied when you create a new version.
+            </p>
+          </div>
+        </div>
+
+        {/* Changes list */}
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+          {Object.entries(grouped).map(([compType, compChanges]) => (
+            <div key={compType}>
+              {/* Component group header */}
+              <div className="flex items-center gap-2 mb-3">
+                <span className="text-sm">{compIcons[compType as ComponentType]}</span>
+                <span className="[font-family:'Inter',Helvetica] font-bold text-[10px] tracking-widest uppercase text-[#6b7280]">
+                  {compLabel[compType as ComponentType]}
+                </span>
+              </div>
+
+              <div className="space-y-3 pl-0">
+                {compChanges.map(c => (
+                  <div key={c.id}
+                    className={`rounded-xl border overflow-hidden transition-colors ${
+                      c.decision === "accepted" ? "border-[#bbf7d0] bg-[#f0fdf4]"
+                      : c.decision === "rejected" ? "border-[#fecaca] bg-[#fef2f2]"
+                      : "border-[#e5e7eb] bg-white"
+                    }`}>
+                    {/* Field label + decision badge */}
+                    <div className="flex items-center justify-between px-4 py-2.5 border-b border-inherit">
+                      <span className="[font-family:'Inter',Helvetica] font-semibold text-xs text-[#111]">
+                        {c.field}
+                      </span>
+                      {c.decision !== "pending" && (
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold [font-family:'Inter',Helvetica] ${decisionBadge[c.decision].cls}`}>
+                          {decisionBadge[c.decision].icon}
+                          {decisionBadge[c.decision].label}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Before → After diff */}
+                    <div className="px-4 py-3 grid grid-cols-[1fr_28px_1fr] gap-2 items-start">
+                      {/* Before */}
+                      <div className="rounded-lg bg-[#fff1f2] border border-[#fecaca] px-3 py-2">
+                        <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#f87171] uppercase tracking-wider mb-1">Before</p>
+                        <p className="[font-family:'Inter',Helvetica] text-xs text-[#7f1d1d] line-through leading-snug">{c.before}</p>
+                      </div>
+                      {/* Arrow */}
+                      <div className="flex items-center justify-center mt-4">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                          <path d="M3 8h10M9 5l4 3-4 3" stroke="#9ca3af" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                        </svg>
+                      </div>
+                      {/* After */}
+                      <div className="rounded-lg bg-[#f0fdf4] border border-[#bbf7d0] px-3 py-2">
+                        <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#4ade80] uppercase tracking-wider mb-1">After</p>
+                        <p className="[font-family:'Inter',Helvetica] text-xs text-[#14532d] font-medium leading-snug">{c.after}</p>
+                      </div>
+                    </div>
+
+                    {/* Ops note */}
+                    {c.opsNote && (
+                      <div className="px-4 pb-3">
+                        <div className="flex items-start gap-1.5 px-3 py-2 bg-[#f8f9fb] rounded-lg border border-[#e5e7eb]">
+                          <svg width="11" height="11" viewBox="0 0 14 14" fill="none" className="mt-0.5 flex-shrink-0">
+                            <circle cx="7" cy="7" r="6" stroke="#9ca3af" strokeWidth="1.2"/>
+                            <path d="M7 6v3.5M7 4.5h.01" stroke="#9ca3af" strokeWidth="1.2" strokeLinecap="round"/>
+                          </svg>
+                          <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#4b5563] leading-snug italic">
+                            {c.opsNote}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Accept / Reject buttons — pending only */}
+                    {c.decision === "pending" && (
+                      <div className="px-4 pb-3 flex items-center gap-2 justify-end">
+                        <button onClick={() => decide(c.id, "rejected")}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#fca5a5] text-[#dc2626] hover:bg-[#fef2f2] transition-colors">
+                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 2l8 8M10 2L2 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+                          Reject
+                        </button>
+                        <button onClick={() => decide(c.id, "accepted")}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-[#dcfce7] border border-[#86efac] text-[#15803d] hover:bg-[#bbf7d0] transition-colors">
+                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                          Accept
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Undo link for decided changes */}
+                    {c.decision !== "pending" && (
+                      <div className="px-4 pb-2.5 flex justify-end">
+                        <button onClick={() => decide(c.id, "pending")}
+                          className="text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica] hover:text-[#6b7280] hover:underline transition-colors">
+                          Undo
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Modal footer */}
+        <div className="px-6 py-4 border-t border-[#e5e7eb] flex-shrink-0 flex items-center justify-between bg-[#fafbfc]">
+          <div className="flex items-center gap-3 text-[11px] [font-family:'Inter',Helvetica] text-[#9ca3af]">
+            {pending > 0
+              ? <span><strong className="text-[#111]">{pending}</strong> change{pending !== 1 ? "s" : ""} still pending</span>
+              : <span className="text-[#166534] font-medium flex items-center gap-1">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#166534" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  All changes reviewed
+                </span>
+            }
+          </div>
+          <div className="flex items-center gap-2">
+            {pending > 0 && (
+              <button onClick={acceptAll}
+                className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
+                Accept All Remaining
+              </button>
+            )}
+            <button
+              onClick={() => { acceptAll(); onClose(); onCreateVersion(); }}
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors whitespace-nowrap">
+              Create New Version
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 /* ─── Quota builder data (from screenshot) ─── */
 interface QuotaBuilderRow { group: string; category: string; split: string; feasible: number; cpi: number }
@@ -747,9 +1008,10 @@ const VersionPanel = ({
 /* ─── Main exported component ─── */
 export const RFQTabContent = ({ rfpId }: { rfpId: string }) => {
   const [, navigate] = useLocation();
-  const [versions, setVersions]      = useState<RFQVersion[]>(initVersions);
-  const [activeVersionId, setActive] = useState("v2");
-  const [scenarios, setScenarios]    = useState<Scenario[]>(initScenarios);
+  const [versions, setVersions]          = useState<RFQVersion[]>(initVersions);
+  const [activeVersionId, setActive]     = useState("v2");
+  const [scenarios, setScenarios]        = useState<Scenario[]>(initScenarios);
+  const [showViewChanges, setShowVCModal] = useState(false);
 
   const activeVersion = versions.find(v => v.id === activeVersionId)!;
 
@@ -818,12 +1080,24 @@ export const RFQTabContent = ({ rfpId }: { rfpId: string }) => {
               )}
 
               {/* Always-available secondary actions */}
-              {["Duplicate Version","View Changes"].map(label => (
-                <button key={label}
-                  className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
-                  {label}
-                </button>
-              ))}
+              <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
+                Duplicate Version
+              </button>
+              <button
+                onClick={() => setShowVCModal(true)}
+                className={`px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border transition-colors whitespace-nowrap ${
+                  activeVersion.status === "Changes Suggested"
+                    ? "bg-[#fffbeb] border-[#fcd34d] text-[#92400e] hover:bg-[#fef3c7]"
+                    : "bg-white border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb]"
+                }`}>
+                {activeVersion.status === "Changes Suggested"
+                  ? <span className="flex items-center gap-1.5">
+                      <svg width="10" height="10" viewBox="0 0 12 12" fill="none" className="flex-shrink-0"><circle cx="6" cy="6" r="5" stroke="#f59e0b" strokeWidth="1.2"/><path d="M6 4v2.5M6 8h.01" stroke="#f59e0b" strokeWidth="1.2" strokeLinecap="round"/></svg>
+                      View Changes
+                    </span>
+                  : "View Changes"
+                }
+              </button>
 
               <button onClick={() => navigate(`/rfp/${rfpId}/rfq/${activeVersionId}`)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors whitespace-nowrap">
@@ -859,7 +1133,8 @@ export const RFQTabContent = ({ rfpId }: { rfpId: string }) => {
               <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#b45309]">Review highlighted fields and accept or reject each change before creating a new version.</p>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
-              <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#fcd34d] text-[#92400e] hover:bg-[#fffbeb] transition-colors">
+              <button onClick={() => setShowVCModal(true)}
+                className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#fcd34d] text-[#92400e] hover:bg-[#fffbeb] transition-colors">
                 View Changes
               </button>
               <button onClick={addVersion}
@@ -917,6 +1192,14 @@ export const RFQTabContent = ({ rfpId }: { rfpId: string }) => {
           )}
         </div>
       </div>
+
+      {/* View Changes modal */}
+      {showViewChanges && (
+        <ViewChangesModal
+          onClose={() => setShowVCModal(false)}
+          onCreateVersion={() => { addVersion(); setShowVCModal(false); }}
+        />
+      )}
     </div>
   );
 };
