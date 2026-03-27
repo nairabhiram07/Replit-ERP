@@ -81,14 +81,14 @@ const HubSpotBadge = () => (
 
 /*
   9-column grid — all fixed except Objective which takes remaining space.
-  Fixed: RFP no.(150) + Client ID(100) + Client(230) + Status(100) + Owner(155) + RFQs(55) + Deadline(115) + Action(44) = 949px
-  Objective → 1fr (fills whatever remains, typically ~420px on a 1368px content area)
+  Fixed: RFP no.(160) + Client ID(110) + Client(260) + Status(110) + Owner(170) + RFQs(65) + Deadline(130) + Action(48) = 1053px
+  Objective → 1fr (fills remainder, ~315px on a 1368px content area — narrower than before)
 */
-const COLS = "150px 100px 230px 1fr 100px 155px 55px 115px 44px";
+const COLS = "160px 110px 260px 1fr 110px 170px 65px 130px 48px";
 
 const TH = ({ label, center }: { label: string; center?: boolean }) => (
   <div
-    className={`px-4 py-2.5 [font-family:'Inter',Helvetica] font-medium text-[11px] text-[#9ca3af] uppercase tracking-wider whitespace-nowrap select-none ${center ? "text-center" : ""}`}
+    className={`px-5 py-3 [font-family:'Inter',Helvetica] font-medium text-[11px] text-[#9ca3af] uppercase tracking-wider whitespace-nowrap select-none ${center ? "text-center" : ""}`}
   >
     {label}
   </div>
@@ -232,7 +232,7 @@ export const RFPsSection = (): JSX.Element => {
                 style={{ gridTemplateColumns: COLS }}
               >
                 {/* RFP No. */}
-                <div className="px-4 py-3 flex flex-col gap-1.5">
+                <div className="px-5 py-4 flex flex-col gap-1.5">
                   <span className="[font-family:'Inter',Helvetica] font-medium text-[#111111] text-xs tracking-wide whitespace-nowrap">
                     {rfp.id}
                   </span>
@@ -240,14 +240,14 @@ export const RFPsSection = (): JSX.Element => {
                 </div>
 
                 {/* Client ID */}
-                <div className="px-4 py-3">
+                <div className="px-5 py-4">
                   <span className="[font-family:'Inter',Helvetica] font-normal text-[#6b7280] text-xs whitespace-nowrap">
                     {rfp.clientId}
                   </span>
                 </div>
 
                 {/* Client */}
-                <div className="px-4 py-3 min-w-0">
+                <div className="px-5 py-4 min-w-0">
                   <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111111] text-sm leading-snug truncate">
                     {rfp.clientName}
                   </p>
@@ -257,14 +257,14 @@ export const RFPsSection = (): JSX.Element => {
                 </div>
 
                 {/* Objective */}
-                <div className="px-4 py-3 min-w-0">
+                <div className="px-5 py-4 min-w-0">
                   <p className="[font-family:'Inter',Helvetica] font-normal text-[#4b5563] text-xs leading-relaxed line-clamp-2">
                     {rfp.objective}
                   </p>
                 </div>
 
                 {/* Status */}
-                <div className="px-4 py-3">
+                <div className="px-5 py-4">
                   <span
                     className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md [font-family:'Inter',Helvetica] font-normal text-xs whitespace-nowrap"
                     style={{ backgroundColor: sc.bg, color: sc.text }}
@@ -275,7 +275,7 @@ export const RFPsSection = (): JSX.Element => {
                 </div>
 
                 {/* Owner */}
-                <div className="px-4 py-3 min-w-0">
+                <div className="px-5 py-4 min-w-0">
                   {rfp.owner ? (
                     <div className="flex items-center gap-2">
                       <div
@@ -296,21 +296,21 @@ export const RFPsSection = (): JSX.Element => {
                 </div>
 
                 {/* RFQs */}
-                <div className="px-4 py-3 text-center">
+                <div className="px-5 py-4 text-center">
                   <span className="[font-family:'Inter',Helvetica] font-normal text-[#111111] text-sm">
                     {rfp.rfqs}
                   </span>
                 </div>
 
                 {/* Deadline */}
-                <div className="px-4 py-3">
+                <div className="px-5 py-4">
                   <span className="[font-family:'Inter',Helvetica] font-normal text-[#6b7280] text-xs whitespace-nowrap">
                     {rfp.deadline}
                   </span>
                 </div>
 
                 {/* Action */}
-                <div className="py-3 flex items-center justify-center">
+                <div className="py-4 flex items-center justify-center">
                   <button className="w-7 h-7 flex items-center justify-center rounded-lg opacity-0 group-hover:opacity-100 hover:bg-[#f1f2f5] transition-all">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                       <circle cx="8" cy="3.5" r="1.1" fill="#9ca3af"/>
