@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 
 import { RfpVar } from "@/pages/RfpVar";
 import { RfpDetailPage } from "@/pages/RfpDetailPage";
+import { RfqDetailPage } from "@/pages/RfqDetailPage";
 
 function Router() {
   return (
@@ -14,6 +15,7 @@ function Router() {
       {/* Add pages below */}
       <Route path="/" component={RfpVar} />
       <Route path="/rfp/:id" component={RfpDetailPage} />
+      <Route path="/rfp/:rfpId/rfq/:rfqId" component={RfqDetailPage} />
       {/* Fallback to 404 */}
       <Route component={NotFound} />
     </Switch>

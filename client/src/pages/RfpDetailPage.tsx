@@ -332,10 +332,7 @@ const OverviewTab = () => (
             Draft
           </span>
         </div>
-        <button className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2e256a] hover:bg-[#231c58] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-semibold transition-colors">
-          Open
-          <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-        </button>
+        <OpenRFQButton />
       </div>
 
       {/* Stats row */}
@@ -592,6 +589,19 @@ const ActivityTab = () => (
     </SectionCard>
   </div>
 );
+
+/* ─── RFQ "Open" button helper ─── */
+const OpenRFQButton = () => {
+  const [, navigate] = useLocation();
+  return (
+    <button
+      onClick={() => navigate("/rfp/RFP-2024-002/rfq/v2")}
+      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2e256a] hover:bg-[#231c58] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-semibold transition-colors">
+      Open
+      <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+    </button>
+  );
+};
 
 /* ─── Main page ─── */
 export const RfpDetailPage = (): JSX.Element => {

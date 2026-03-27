@@ -1,0 +1,336 @@
+Design the **RFQ Overview Screen with Version Management** for the new RFP workspace.
+
+This should modernize the old RFQ screen while introducing:
+
+* RFQ versioning system
+* scenario-based workflow
+* methodology + components structure
+* ops feasibility loop
+* clean collaboration flow
+
+---
+
+## 🧩 Overall Layout
+
+Use a **3-section layout**:
+
+### 1. Left Panel → RFQ Versions (Collapsible Sidebar)
+
+### 2. Center → RFQ Overview Workspace
+
+### 3. Right Panel → Common Chat (same as RFP screen)
+
+---
+
+## 🔹 LEFT PANEL: RFQ Versions Sidebar
+
+This is a **collapsible vertical panel** showing all RFQ versions.
+
+### Structure:
+
+* Header: `RFQ Versions`
+* CTA Button: `+ New RFQ Version`
+
+### Version List:
+
+Each version should be shown as a card or list item:
+
+Include:
+
+* RFQ Version name (RFQ v1, RFQ v2…)
+* Status badge:
+
+  * Draft
+  * Sent to Ops
+  * Under Review
+  * Changes Suggested
+  * Finalized
+  * Sent to Client
+* Last updated date
+* Updated by
+
+### Interactions:
+
+* Clicking a version loads its data in main workspace
+* Highlight active version
+* Show version lineage subtly (v2 from v1)
+
+### Collapse Behavior:
+
+* Can collapse to icons-only rail
+* Should not break layout
+
+---
+
+## 🔹 CENTER: RFQ OVERVIEW WORKSPACE
+
+This is the main working area for the selected RFQ version.
+
+---
+
+## 🧭 RFQ FLOW STRUCTURE (CRITICAL)
+
+Follow this exact logical flow:
+
+RFQ → Scenario → Methodology → Components
+
+---
+
+## 🧱 SECTION 1: RFQ HEADER
+
+Top sticky header showing:
+
+* RFQ Version Name
+* Status badge
+* Linked RFP name
+* Owner (Pre-sales)
+* Last updated
+
+### Actions:
+
+* Edit RFQ
+* Duplicate Version
+* Send to Ops
+* View Changes
+* Send to Client (only when finalized)
+
+---
+
+## 🧱 SECTION 2: SCENARIO BLOCKS
+
+RFQ consists of **multiple scenarios**
+
+Each scenario is a **card block**
+
+### Scenario Card Includes:
+
+#### Header:
+
+* Scenario Name (S1, S2… editable)
+* Status indicator (Draft / Reviewed / Needs Changes)
+* Actions:
+
+  * Duplicate Scenario
+  * Delete
+  * Send to Ops (scenario-level optional)
+
+---
+
+### Scenario Details:
+
+#### 1. Sample Size
+
+* Input: number (n size / max effort)
+
+#### 2. Quotas
+
+* Table format:
+
+  * Type (Gender / Age / etc.)
+  * Value (% or number)
+  * Min / Fixed indicator
+
+#### 3. Timeline
+
+* Range in business days
+
+---
+
+## 🧱 SECTION 3: METHODOLOGY
+
+Each scenario must have **one methodology selected**:
+
+Options:
+
+* CATI
+* CAPI
+* CAWI
+
+### UI:
+
+* Selectable cards or segmented control
+* Only one selectable per scenario
+
+---
+
+## 🧱 SECTION 4: COMPONENTS (INSIDE SCENARIO)
+
+After selecting methodology, user can add components.
+
+### Add Component CTA:
+
+`+ Add Component`
+
+### Component Types:
+
+Each component is a structured card:
+
+* Scope
+* Configuration
+* Geography
+* Notes
+* Attachments
+* Quota Builder
+* Pricing
+
+---
+
+### Component Card Structure:
+
+Each component shows:
+
+* Component type
+* Editable fields depending on type
+* Attachments (if any)
+* Notes
+
+### Important:
+
+Components must feel modular and expandable.
+
+---
+
+## 🔁 SCENARIO DUPLICATION FLOW
+
+* User can duplicate scenario
+* New scenario inherits:
+
+  * methodology
+  * components
+  * structure
+* User can edit independently
+
+---
+
+## 🔄 OPS FEASIBILITY FLOW
+
+### Step 1: Pre-sales
+
+* Creates RFQ + scenarios
+* Sends to Ops via:
+  `Send to Ops`
+
+---
+
+### Step 2: Ops View
+
+Ops user sees:
+
+* “Check Feasibility” button
+
+For each component:
+
+* Select:
+
+  * Feasible
+  * Not Feasible
+  * Needs Discussion
+
+### Edit Mode:
+
+* Ops can suggest changes
+
+#### Change UI:
+
+Show:
+OLD VALUE → NEW VALUE (side by side)
+
+Example:
+Sample Size: 1000 → 800
+
+---
+
+### Step 3: Pre-sales Review
+
+* Pre-sales sees all changes in:
+  `Changes Overview Mode`
+
+### UI:
+
+* Highlight changed fields
+* Accept / Reject changes
+
+---
+
+### Step 4: New Version Creation
+
+* Once changes applied:
+  → New RFQ version created (v2)
+
+* Version inherits previous structure
+
+* Changes applied cleanly
+
+---
+
+## 🔁 VERSION FLOW UX
+
+* Every major revision = new RFQ version
+* Maintain clean version history
+* Avoid overwriting
+
+---
+
+## 🔹 RIGHT PANEL: COMMON CHAT
+
+* Same chat across all RFQ versions
+* Not version-specific
+* Used for:
+
+  * internal discussion
+  * ops + pre-sales collaboration
+
+---
+
+## 🎯 EMPTY STATES
+
+When no scenarios:
+
+* Show:
+  “No scenarios added yet”
+  CTA: `+ Create Scenario`
+
+When no components:
+
+* Show:
+  “Add components after selecting methodology”
+
+---
+
+## 🎨 DESIGN STYLE
+
+* Modern SaaS UI
+* Clean cards
+* Clear hierarchy
+* Good spacing
+* Subtle shadows
+* Sticky headers where needed
+* Expandable sections
+* Highly scannable
+
+---
+
+## ⚙️ UX IMPROVEMENTS OVER OLD DESIGN
+
+* Combine logic into structured flow (not scattered tabs)
+* Scenario-centric thinking
+* Visual clarity on methodology + components
+* Strong version tracking
+* Clear ops feedback loop
+* Reduce clutter from old RFQ UI
+
+---
+
+## 📦 FINAL OUTPUT
+
+Design a **high-fidelity RFQ Overview Screen** with:
+
+* Left RFQ version sidebar (collapsible)
+* Scenario-based structure
+* Methodology + components flow
+* Ops feasibility system
+* Version creation logic
+* Common chat panel
+* Clean modern UI aligned with new design system
+
+Do NOT reuse old UI styling — only use it for structure reference.
