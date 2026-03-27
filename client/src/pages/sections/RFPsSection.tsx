@@ -69,13 +69,14 @@ const FilterDropdown = ({
 );
 
 const HubSpotBadge = () => (
-  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#fff0eb] border border-[#ffd0bc] rounded text-[#e8490a] text-[10px] [font-family:'Inter',Helvetica] font-semibold leading-none whitespace-nowrap">
-    <svg width="7" height="7" viewBox="0 0 10 10" fill="none">
-      <circle cx="5" cy="5" r="4.5" fill="#e8490a" />
-      <circle cx="5" cy="3.5" r="1" fill="white" />
-      <path d="M3.5 6.5C3.5 5.7 4.2 5 5 5s1.5.7 1.5 1.5" stroke="white" strokeWidth="0.9" strokeLinecap="round" />
+  <span className="inline-flex w-fit items-center gap-1 px-1.5 py-[3px] bg-[#fff1ec] border border-[#ffc9b3] rounded-full whitespace-nowrap">
+    {/* HubSpot sprocket icon — official shape */}
+    <svg width="9" height="9" viewBox="0 0 512 512" fill="#ff7a59">
+      <path d="M309.4 151.1V107a28.3 28.3 0 0 0 16.3-25.5 28.3 28.3 0 1 0-56.6 0 28.3 28.3 0 0 0 16.3 25.5v44.1a80.2 80.2 0 0 0-38.1 19.4L118.7 91.6A30 30 0 1 0 103 107.3l127 79.2a80.5 80.5 0 0 0 0 139L103.1 404.7a30 30 0 1 0 15.5 15.7l128.8-78.9a80.4 80.4 0 1 0 62-190.4z"/>
     </svg>
-    HubSpot
+    <span className="text-[#ff5c35] text-[10px] [font-family:'Inter',Helvetica] font-semibold leading-none tracking-tight">
+      HubSpot
+    </span>
   </span>
 );
 
@@ -186,9 +187,12 @@ export const RFPsSection = (): JSX.Element => {
         {/* Right group */}
         <div className="flex items-center gap-3">
           <button className="flex items-center gap-2 px-3 py-1.5 bg-white border border-[#dcdfe6] rounded-lg shadow-[0_1px_2px_rgba(0,0,0,0.04)] [font-family:'Inter',Helvetica] font-normal text-[#1d1d1d] text-sm hover:bg-[#f6f8fa] transition-colors whitespace-nowrap">
-            <svg width="15" height="15" viewBox="0 0 18 18" fill="none">
-              <path d="M15.5 9A6.5 6.5 0 1 1 9 2.5" stroke="#3c3c3c" strokeWidth="1.5" strokeLinecap="round"/>
-              <path d="M9 2.5L12 5.2M9 2.5L6 5.2" stroke="#3c3c3c" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            {/* Circular sync / refresh arrows */}
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3c3c3c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="1 4 1 10 7 10" />
+              <polyline points="23 20 23 14 17 14" />
+              <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10" />
+              <path d="M3.51 15a9 9 0 0 0 14.85 3.36L23 14" />
             </svg>
             Resync Hubspot
           </button>
