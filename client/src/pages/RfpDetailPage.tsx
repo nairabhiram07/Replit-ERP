@@ -247,70 +247,98 @@ const OverviewTab = () => (
         </div>
 
         {/* DESCRIPTION */}
-        <div>
+        <div className="mb-4">
           <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Description</p>
           <p className="[font-family:'Inter',Helvetica] font-normal text-[#4b5563] text-sm leading-relaxed">
             ERP and CRM licensing consolidation.
           </p>
+        </div>
+
+        {/* Divider */}
+        <div className="border-t border-[#f0f0f3] mb-4" />
+
+        {/* SCOPE OF WORK */}
+        <div>
+          <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-2">Scope of Work</p>
+          <ul className="grid grid-cols-2 gap-1.5">
+            {[
+              "Discovery & current-state assessment",
+              "Solution architecture design",
+              "Phased migration planning",
+              "System integration & API development",
+              "UAT support and go-live management",
+              "12-month post-launch support SLA",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2">
+                <svg width="14" height="14" viewBox="0 0 16 16" className="mt-0.5 flex-shrink-0" fill="none">
+                  <circle cx="8" cy="8" r="7" fill="#f0ebff" />
+                  <path d="M5 8l2 2 4-4" stroke="#6100ff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className="[font-family:'Inter',Helvetica] text-xs text-[#4b5563] leading-snug">{item}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </SectionCard>
 
       {/* RIGHT: Latest RFQ + Workflow stacked */}
       <div className="space-y-4">
         {/* Latest RFQ in work */}
-        <SectionCard>
-          <div className="flex items-center justify-between mb-3">
-            <SectionTitle>Latest RFQ in Work</SectionTitle>
+        <SectionCard className="!p-0 overflow-hidden">
+          {/* Card header */}
+          <div className="flex items-center justify-between px-4 pt-4 pb-3">
+            <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Latest RFQ in Work</span>
+            <button className="flex items-center gap-1 text-xs text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
+              View all
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="#6100ff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </button>
           </div>
-          <div className="p-3 bg-[#f8f9fb] border border-[#e5e7eb] rounded-lg mb-3">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-xs">RFQ-2024-017</span>
-              <StatusBadge label="In Progress" color="blue" />
+
+          {/* RFQ row */}
+          <div className="flex items-center justify-between px-4 py-2">
+            <div className="flex items-center gap-2">
+              <span className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm">RFQ v2</span>
+              <span className="inline-flex px-2 py-0.5 rounded-md bg-[#f1f2f5] border border-[#e5e7eb] [font-family:'Inter',Helvetica] font-medium text-[#6b7280] text-[11px]">
+                Draft
+              </span>
             </div>
-            <p className="[font-family:'Inter',Helvetica] font-medium text-[#111] text-xs mb-1">
-              Cloud Migration — Phase 1
-            </p>
-            <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280] leading-snug mb-2">
-              Covering discovery and architecture for AWS migration of core banking modules.
-            </p>
-            <div className="flex items-center gap-3 text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica]">
-              <span>Owner: Anika Rao</span>
-              <span>·</span>
-              <span>Due Apr 10</span>
-            </div>
+            <button className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2e256a] hover:bg-[#231c58] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-semibold transition-colors">
+              Open
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </button>
           </div>
-          <button className="w-full text-center text-xs text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
-            View all RFQs →
-          </button>
+
+          {/* Stats row */}
+          <div className="mx-4 mb-3 grid grid-cols-3 divide-x divide-[#e5e7eb] border border-[#e5e7eb] rounded-xl overflow-hidden bg-[#f8f9fb]">
+            {[
+              { label: "Scenarios",      value: "2" },
+              { label: "Est. Value",     value: "—" },
+              { label: "Total Versions", value: "2" },
+            ].map(({ label, value }) => (
+              <div key={label} className="flex flex-col items-center py-3 px-2">
+                <span className="[font-family:'Inter',Helvetica] font-bold text-[#2e256a] text-lg leading-none">{value}</span>
+                <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-1">{label}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Footer */}
+          <div className="flex items-center gap-4 px-4 py-3 border-t border-[#f0f0f3]">
+            <span className="flex items-center gap-1.5 [font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#9ca3af" strokeWidth="1.3"/><path d="M8 5v3l2 2" stroke="#9ca3af" strokeWidth="1.3" strokeLinecap="round"/></svg>
+              Updated Mar 17, 2026
+            </span>
+            <span className="flex items-center gap-1.5 [font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="2.5" rx="1" fill="#9ca3af"/><rect x="2" y="8" width="12" height="2.5" rx="1" fill="#9ca3af" opacity="0.5"/><rect x="2" y="12" width="8" height="2.5" rx="1" fill="#9ca3af" opacity="0.3"/></svg>
+              Not active
+            </span>
+          </div>
         </SectionCard>
 
         {/* Workflow */}
         <WorkflowCard />
       </div>
     </div>
-
-    {/* Scope of Work */}
-    <SectionCard>
-      <SectionTitle>Scope of Work</SectionTitle>
-      <ul className="grid grid-cols-2 gap-2">
-        {[
-          "Discovery & current-state assessment",
-          "Solution architecture design",
-          "Phased migration planning",
-          "System integration & API development",
-          "UAT support and go-live management",
-          "12-month post-launch support SLA",
-        ].map((item) => (
-          <li key={item} className="flex items-start gap-2">
-            <svg width="14" height="14" viewBox="0 0 16 16" className="mt-0.5 flex-shrink-0" fill="none">
-              <circle cx="8" cy="8" r="7" fill="#f0ebff" />
-              <path d="M5 8l2 2 4-4" stroke="#6100ff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span className="[font-family:'Inter',Helvetica] text-xs text-[#4b5563] leading-snug">{item}</span>
-          </li>
-        ))}
-      </ul>
-    </SectionCard>
 
     {/* Documents */}
     <SectionCard>
@@ -570,6 +598,7 @@ const ActivityTab = () => (
 export const RfpDetailPage = (): JSX.Element => {
   const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [chatOpen, setChatOpen] = useState(true);
 
   const tabs: { id: TabId; label: string }[] = [
     { id: "overview",  label: "Overview"                 },
@@ -691,9 +720,73 @@ export const RfpDetailPage = (): JSX.Element => {
           </div>
         </div>
 
-        {/* Right: persistent chat panel */}
-        <aside className="w-[280px] flex-shrink-0 bg-white border-l border-[#e5e7eb] flex flex-col overflow-hidden">
-          <ChatPanel />
+        {/* Right: collapsible chat panel */}
+        <aside className={`flex-shrink-0 bg-white border-l border-[#e5e7eb] flex flex-col overflow-hidden transition-all duration-300 ${chatOpen ? "w-[280px]" : "w-10"}`}>
+          {chatOpen ? (
+            <>
+              {/* collapse trigger inside the panel header */}
+              <div className="px-4 py-3 border-b border-[#e5e7eb] flex items-center justify-between flex-shrink-0">
+                <div className="flex items-center gap-2">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="2" strokeLinecap="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                  <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Workspace Chat</span>
+                </div>
+                <button
+                  onClick={() => setChatOpen(false)}
+                  title="Collapse chat"
+                  className="w-6 h-6 flex items-center justify-center rounded hover:bg-[#f0f0f3] transition-colors text-[#9ca3af] hover:text-[#111]"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M9 18l6-6-6-6" />
+                  </svg>
+                </button>
+              </div>
+              {/* Messages */}
+              <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+                {messages.map((m) => (
+                  <div key={m.id} className="flex gap-2.5">
+                    <Avatar initials={m.initials} color={m.color} size={7} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-baseline gap-2 mb-0.5">
+                        <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-xs">{m.author}</span>
+                        <span className="[font-family:'Inter',Helvetica] text-[10px] text-[#9ca3af]">{m.time}</span>
+                      </div>
+                      <p className="[font-family:'Inter',Helvetica] font-normal text-[#4b5563] text-xs leading-relaxed">{m.text}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {/* Input */}
+              <div className="px-3 pb-3 pt-2 border-t border-[#e5e7eb] flex-shrink-0">
+                <div className="flex items-center gap-2 bg-[#f8f9fb] border border-[#e5e7eb] rounded-xl px-3 py-2">
+                  <input
+                    className="flex-1 bg-transparent border-none outline-none [font-family:'Inter',Helvetica] text-xs text-[#111] placeholder:text-[#b0b5bf]"
+                    placeholder="Add a comment…"
+                  />
+                  <button className="w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-lg bg-[#6100ff]">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round">
+                      <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            /* Collapsed state — vertical icon strip */
+            <div className="flex flex-col items-center pt-3 gap-3">
+              <button
+                onClick={() => setChatOpen(true)}
+                title="Open chat"
+                className="w-7 h-7 flex items-center justify-center rounded hover:bg-[#f0ebff] transition-colors"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="2" strokeLinecap="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              </button>
+              <div className="w-px flex-1 bg-[#e5e7eb] mx-auto" />
+            </div>
+          )}
         </aside>
       </div>
     </div>
