@@ -8,10 +8,9 @@ type Methodology = "CATI" | "CAPI" | "CAWI" | null;
 type ComponentType = "Scope" | "Configuration" | "Geography" | "Pricing" | "Quota Builder" | "Notes";
 
 interface QuotaRow   { type: string; value: string; indicator: "Min" | "Fixed" }
-interface RFQComp    { id: string; type: ComponentType; notes: string }
+interface RFQComp    { id: string; type: ComponentType }
 interface Scenario   {
   id: string; name: string; status: ScenarioStatus;
-  sampleSize: number | ""; timeline: string;
   quotas: QuotaRow[]; methodology: Methodology; components: RFQComp[];
   expanded: boolean;
 }
@@ -29,37 +28,32 @@ const initVersions: RFQVersion[] = [
 const initScenarios: Scenario[] = [
   {
     id: "s1", name: "Scenario A — IT Decision Makers (Online)", status: "Reviewed",
-    sampleSize: 800, timeline: "18 – 22 business days",
     quotas: [
       { type: "Job Title — C-Suite / VP",        value: "30%",  indicator: "Min"   },
       { type: "Job Title — Director / Manager",   value: "50%",  indicator: "Min"   },
       { type: "Industry — Financial Services",     value: "100%", indicator: "Fixed" },
       { type: "Region — North America",            value: "50%",  indicator: "Fixed" },
-      { type: "Region — EMEA",                     value: "30%",  indicator: "Fixed" },
-      { type: "Region — APAC",                     value: "20%",  indicator: "Fixed" },
     ],
     methodology: "CAWI",
     components: [
-      { id: "c1", type: "Scope",         notes: "B2B online panel targeting IT and finance decision-makers at enterprise companies (1,000+ employees) in the financial services sector." },
-      { id: "c2", type: "Configuration", notes: "Survey length: 15 min. Languages: English, German, French. Device: Desktop-optimised." },
-      { id: "c3", type: "Geography",     notes: "North America: 400. EMEA (UK, Germany, France): 240. APAC (AU, SG, Japan): 160." },
-      { id: "c4", type: "Pricing",       notes: "Estimated CPI: $48–$62 USD. Total est. $38,400–$49,600 for n=800. IR assumption: 12–15%." },
+      { id: "c1", type: "Scope" },
+      { id: "c2", type: "Configuration" },
+      { id: "c3", type: "Geography" },
+      { id: "c4", type: "Pricing" },
     ],
     expanded: true,
   },
   {
     id: "s2", name: "Scenario B — Finance Module Users (CATI Boost)", status: "Needs Changes",
-    sampleSize: 200, timeline: "12 – 15 business days",
     quotas: [
       { type: "Department — Finance / Accounting",  value: "60%", indicator: "Fixed" },
       { type: "Department — Operations / IT",        value: "40%", indicator: "Fixed" },
-      { type: "Seniority — Senior Manager+",         value: "50%", indicator: "Min"   },
     ],
     methodology: "CATI",
     components: [
-      { id: "c7", type: "Scope",         notes: "Telephone interview with active finance module users at Global Finance Corp. client sites." },
-      { id: "c8", type: "Configuration", notes: "Interview length: 20 min CATI. English only. 9 AM – 5 PM local time." },
-      { id: "c9", type: "Geography",     notes: "US only: New York HQ, Chicago ops centre, Dallas technology hub." },
+      { id: "c7", type: "Scope" },
+      { id: "c8", type: "Configuration" },
+      { id: "c9", type: "Geography" },
     ],
     expanded: false,
   },
@@ -83,9 +77,17 @@ const compIcons: Record<ComponentType, string> = {
   "Scope": "🎯", "Configuration": "⚙️", "Geography": "🌍",
   "Pricing": "💰", "Quota Builder": "📊", "Notes": "📝",
 };
+const compLabel: Record<ComponentType, string> = {
+  "Scope": "SCOPE",
+  "Configuration": "CONFIGURATION",
+  "Geography": "GEOGRAPHY & SAMPLE",
+  "Pricing": "PRICING",
+  "Quota Builder": "QUOTA BUILDER",
+  "Notes": "NOTES",
+};
 const ALL_COMP_TYPES: ComponentType[] = ["Scope","Configuration","Geography","Pricing","Quota Builder","Notes"];
 
-/* ─── Small helpers ─── */
+/* ─── Tiny UI helpers ─── */
 const VersionBadge = ({ status }: { status: VersionStatus }) => {
   const c = versionColors[status];
   return (
@@ -96,18 +98,22 @@ const VersionBadge = ({ status }: { status: VersionStatus }) => {
     </span>
   );
 };
-
 const Chip = ({ label, bg, text }: { label: string; bg: string; text: string }) => (
   <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium [font-family:'Inter',Helvetica]"
     style={{ backgroundColor: bg, color: text }}>{label}</span>
 );
+const FieldLabel = ({ children }: { children: React.ReactNode }) => (
+  <p className="[font-family:'Inter',Helvetica] text-xs font-medium text-[#111] mb-1.5">{children}</p>
+);
+const inputCls = "w-full px-3 py-2 border border-[#dcdfe6] rounded-lg text-sm [font-family:'Inter',Helvetica] text-[#111] focus:outline-none focus:border-[#6100ff] bg-white placeholder-[#bfc4cc]";
+const textareaCls = `${inputCls} resize-y min-h-[72px]`;
 
 /* ─── Methodology selector ─── */
 const MethodologySelector = ({ value, onChange }: { value: Methodology; onChange: (m: Methodology) => void }) => (
   <div className="flex gap-2">
     {(["CATI","CAPI","CAWI"] as const).map((m) => (
       <button key={m} onClick={() => onChange(value === m ? null : m)}
-        className={`px-4 py-1.5 rounded-lg text-xs font-semibold [font-family:'Inter',Helvetica] border transition-colors ${
+        className={`px-5 py-2 rounded-lg text-xs font-semibold [font-family:'Inter',Helvetica] border transition-colors ${
           value === m
             ? "bg-[#6100ff] text-white border-[#6100ff]"
             : "bg-white text-[#6b7280] border-[#dcdfe6] hover:border-[#6100ff] hover:text-[#6100ff]"
@@ -116,20 +122,287 @@ const MethodologySelector = ({ value, onChange }: { value: Methodology; onChange
   </div>
 );
 
-/* ─── Component card ─── */
-const CompCard = ({ comp, onRemove }: { comp: RFQComp; onRemove: () => void }) => (
-  <div className="flex items-start gap-3 p-3 bg-[#f8f9fb] border border-[#e5e7eb] rounded-xl group hover:border-[#6100ff] transition-colors">
-    <span className="text-sm mt-0.5 flex-shrink-0">{compIcons[comp.type]}</span>
-    <div className="flex-1 min-w-0">
-      <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-xs mb-0.5">{comp.type}</p>
-      <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280] leading-snug">{comp.notes}</p>
+/* ─── Quota table ─── */
+const QuotaTable = ({ rows, onAddRow }: { rows: QuotaRow[]; onAddRow: () => void }) => (
+  <div>
+    <div className="overflow-hidden border border-[#e5e7eb] rounded-lg mb-2">
+      <table className="w-full text-xs [font-family:'Inter',Helvetica]">
+        <thead>
+          <tr className="bg-[#f8f9fb] border-b border-[#e5e7eb]">
+            {["Type","Value","Indicator"].map(h => (
+              <th key={h} className="text-left px-3 py-2 text-[#9ca3af] font-semibold uppercase tracking-wide text-[10px]">{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[#f0f0f3]">
+          {rows.map((r, i) => (
+            <tr key={i} className="hover:bg-[#fafbfc]">
+              <td className="px-3 py-2 text-[#111] font-medium">{r.type}</td>
+              <td className="px-3 py-2 text-[#4b5563]">{r.value}</td>
+              <td className="px-3 py-2">
+                <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                  r.indicator === "Fixed" ? "bg-[#ede9fe] text-[#5b21b6]" : "bg-[#dbeafe] text-[#1e40af]"
+                }`}>{r.indicator}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
-    <button onClick={onRemove}
-      className="opacity-0 group-hover:opacity-100 w-5 h-5 flex items-center justify-center text-[#9ca3af] hover:text-red-400 transition-all">
-      <svg width="11" height="11" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+    <button onClick={onAddRow}
+      className="text-[11px] text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
+      + Add row
     </button>
   </div>
 );
+
+/* ─── Per-type component field bodies ─── */
+const ScopeFields = () => (
+  <div className="space-y-4">
+    <div>
+      <FieldLabel>Objective</FieldLabel>
+      <textarea className={textareaCls} placeholder="What is the research objective for this component?" />
+    </div>
+    <div className="grid grid-cols-2 gap-4">
+      <div>
+        <FieldLabel>Target Audience</FieldLabel>
+        <input type="text" className={inputCls} placeholder="e.g. Male 35–54, college educated" />
+      </div>
+      <div>
+        <FieldLabel>Estimated Start Date</FieldLabel>
+        <input type="date" className={inputCls} placeholder="dd/mm/yyyy" />
+      </div>
+    </div>
+    <div>
+      <div className="flex items-center gap-1.5 mb-1.5">
+        <FieldLabel>Eligibility Criteria</FieldLabel>
+        <button className="text-[#9ca3af] hover:text-[#6100ff] transition-colors" title="Eligibility details">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.2"/><path d="M8 7v4M8 5.5h.01" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+        </button>
+      </div>
+      <textarea className={textareaCls} placeholder="Screening criteria, quotas, inclusion / exclusion rules..." />
+    </div>
+  </div>
+);
+
+const PLATFORMS = ["Mobile","Web","Tablet"] as const;
+const LANGUAGES = ["English","French","German","Spanish","Italian","Portuguese","Arabic","Chinese","Japanese","Korean"] as const;
+
+const ConfigurationFields = () => {
+  const [platforms, setPlatforms] = useState<string[]>(["Web"]);
+  const [languages, setLanguages] = useState<string[]>(["English","German","French"]);
+  const [pii, setPii] = useState(false);
+
+  const togglePlatform = (p: string) =>
+    setPlatforms(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p]);
+  const toggleLang = (l: string) =>
+    setLanguages(prev => prev.includes(l) ? prev.filter(x => x !== l) : [...prev, l]);
+
+  const platformIcons: Record<string, React.ReactNode> = {
+    "Mobile": <svg width="11" height="11" viewBox="0 0 14 18" fill="none"><rect x="2" y="1" width="10" height="16" rx="2" stroke="currentColor" strokeWidth="1.2"/><circle cx="7" cy="14.5" r="0.8" fill="currentColor"/></svg>,
+    "Web":    <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><rect x="1" y="2" width="14" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.2"/><path d="M5 15h6M8 13v2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>,
+    "Tablet": <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="14" height="14" rx="2" stroke="currentColor" strokeWidth="1.2"/><circle cx="8" cy="12.5" r="0.7" fill="currentColor"/></svg>,
+  };
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <FieldLabel>Platforms</FieldLabel>
+        <div className="flex gap-2 flex-wrap">
+          {PLATFORMS.map(p => (
+            <button key={p} onClick={() => togglePlatform(p)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs [font-family:'Inter',Helvetica] font-medium transition-colors ${
+                platforms.includes(p)
+                  ? "bg-[#f0ebff] border-[#c4b5fd] text-[#6100ff]"
+                  : "bg-white border-[#dcdfe6] text-[#6b7280] hover:border-[#6100ff] hover:text-[#6100ff]"
+              }`}>
+              {platformIcons[p]}{p}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <FieldLabel>Question Language(s)</FieldLabel>
+        <div className="flex gap-1.5 flex-wrap">
+          {LANGUAGES.map(l => (
+            <button key={l} onClick={() => toggleLang(l)}
+              className={`px-2.5 py-1 rounded-full border text-[11px] [font-family:'Inter',Helvetica] font-medium transition-colors ${
+                languages.includes(l)
+                  ? "bg-[#f0ebff] border-[#c4b5fd] text-[#6100ff]"
+                  : "bg-white border-[#dcdfe6] text-[#6b7280] hover:border-[#6100ff] hover:text-[#6100ff]"
+              }`}>{l}</button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <FieldLabel>PII Check</FieldLabel>
+        <div className="flex items-center gap-3 px-3 py-2.5 border border-[#dcdfe6] rounded-lg bg-white">
+          <button onClick={() => setPii(!pii)}
+            className={`relative w-9 h-5 rounded-full transition-colors flex-shrink-0 ${pii ? "bg-[#6100ff]" : "bg-[#dcdfe6]"}`}>
+            <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${pii ? "translate-x-4" : "translate-x-0.5"}`} />
+          </button>
+          <span className="[font-family:'Inter',Helvetica] text-sm text-[#4b5563]">
+            {pii ? "PII screening enabled" : "No PII screening"}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const SAMPLE_TYPES = ["N-Size","Panel","Matched Sample","Syndicated"];
+
+const GeographyFields = () => {
+  const [market, setMarket] = useState("USA");
+  const [sampleType, setSampleType] = useState("N-Size");
+  const [n, setN] = useState("200");
+  const [timeline, setTimeline] = useState("");
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <FieldLabel>Country / Market</FieldLabel>
+        <input type="text" className={inputCls} value={market} onChange={e => setMarket(e.target.value)} />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <FieldLabel>Sample Type</FieldLabel>
+          <div className="relative">
+            <select value={sampleType} onChange={e => setSampleType(e.target.value)}
+              className={`${inputCls} appearance-none pr-8 cursor-pointer`}>
+              {SAMPLE_TYPES.map(t => <option key={t}>{t}</option>)}
+            </select>
+            <svg className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#9ca3af]" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </div>
+        </div>
+        <div>
+          <FieldLabel>Respondents (N)</FieldLabel>
+          <input type="number" className={inputCls} value={n} onChange={e => setN(e.target.value)} placeholder="e.g. 200" />
+        </div>
+      </div>
+      <div>
+        <FieldLabel>Timeline (Business Days)</FieldLabel>
+        <input type="number" className={inputCls} value={timeline} onChange={e => setTimeline(e.target.value)} placeholder="e.g. 14" />
+      </div>
+    </div>
+  );
+};
+
+const PricingFields = ({ defaultN = 200 }: { defaultN?: number }) => {
+  const [setupFee, setSetupFee] = useState("");
+  const [cpi, setCpi]           = useState("45");
+  const [loiMin, setLoiMin]     = useState("12");
+  const [loiMax, setLoiMax]     = useState("15");
+  const [n, setN]               = useState(String(defaultN));
+
+  const total = (parseFloat(n) || 0) * (parseFloat(cpi) || 0);
+  const fmtTotal = total > 0 ? `$${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—";
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <FieldLabel>Setup Fee ($)</FieldLabel>
+          <input type="number" className={inputCls} value={setupFee} onChange={e => setSetupFee(e.target.value)} placeholder="e.g. 500" />
+        </div>
+        <div>
+          <FieldLabel>CPI ($ / resp)</FieldLabel>
+          <input type="number" className={inputCls} value={cpi} onChange={e => setCpi(e.target.value)} placeholder="e.g. 45" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <FieldLabel>LOI Min (min)</FieldLabel>
+          <input type="number" className={inputCls} value={loiMin} onChange={e => setLoiMin(e.target.value)} />
+        </div>
+        <div>
+          <FieldLabel>LOI Max (min)</FieldLabel>
+          <input type="number" className={inputCls} value={loiMax} onChange={e => setLoiMax(e.target.value)} />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <FieldLabel>Respondents (N)</FieldLabel>
+          <input type="number" className={inputCls} value={n} onChange={e => setN(e.target.value)} placeholder="e.g. 200" />
+        </div>
+      </div>
+      <div className="bg-[#f8f9fb] border border-[#e5e7eb] rounded-lg px-4 py-3">
+        <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] mb-0.5">Computed Total</p>
+        <p className="[font-family:'Inter',Helvetica] font-bold text-[#2e256a] text-xl leading-none">{fmtTotal}</p>
+        <p className="[font-family:'Inter',Helvetica] text-[10px] text-[#9ca3af] mt-1">N × CPI</p>
+      </div>
+    </div>
+  );
+};
+
+const NotesFields = () => {
+  const [notes, setNotes] = useState("");
+  return (
+    <div className="space-y-4">
+      <div>
+        <textarea className={textareaCls} value={notes} onChange={e => setNotes(e.target.value)}
+          placeholder="Additional context, assumptions, or observations..." />
+      </div>
+      <div>
+        <FieldLabel>Attachments</FieldLabel>
+        <div className="flex items-center gap-3 px-3 py-2.5 border border-dashed border-[#dcdfe6] rounded-lg bg-white">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M13.5 10v2a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-2M8 2v8M5 5l3-3 3 3" stroke="#9ca3af" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          <span className="[font-family:'Inter',Helvetica] text-sm text-[#9ca3af]">No attachments</span>
+          <button className="ml-auto text-[11px] text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
+            Upload
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const QuotaBuilderFields = ({ quotas }: { quotas: QuotaRow[] }) => {
+  const [rows, setRows] = useState<QuotaRow[]>(quotas);
+  return (
+    <QuotaTable rows={rows} onAddRow={() => setRows(prev => [...prev, { type: "New Quota", value: "", indicator: "Min" }])} />
+  );
+};
+
+/* ─── Component section card ─── */
+const CompSection = ({ comp, quotas, onRemove }: { comp: RFQComp; quotas: QuotaRow[]; onRemove: () => void }) => {
+  const [open, setOpen] = useState(true);
+  return (
+    <div className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden">
+      {/* Section header */}
+      <div
+        className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-[#fafbfc] transition-colors"
+        onClick={() => setOpen(!open)}>
+        <div className="flex items-center gap-2">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none"
+            className={`text-[#9ca3af] transition-transform duration-150 flex-shrink-0 ${open ? "rotate-90" : ""}`}>
+            <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          <span className="[font-family:'Inter',Helvetica] font-bold text-[10px] tracking-widest uppercase text-[#6b7280]">
+            {compIcons[comp.type]}&nbsp;&nbsp;{compLabel[comp.type]}
+          </span>
+        </div>
+        <button
+          onClick={e => { e.stopPropagation(); onRemove(); }}
+          className="w-6 h-6 flex items-center justify-center rounded text-[#9ca3af] hover:text-red-400 hover:bg-red-50 transition-colors">
+          <svg width="11" height="11" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+        </button>
+      </div>
+
+      {/* Fields body */}
+      {open && (
+        <div className="px-4 py-4 border-t border-[#f0f0f3]">
+          {comp.type === "Scope"         && <ScopeFields />}
+          {comp.type === "Configuration" && <ConfigurationFields />}
+          {comp.type === "Geography"     && <GeographyFields />}
+          {comp.type === "Pricing"       && <PricingFields />}
+          {comp.type === "Quota Builder" && <QuotaBuilderFields quotas={quotas} />}
+          {comp.type === "Notes"         && <NotesFields />}
+        </div>
+      )}
+    </div>
+  );
+};
 
 /* ─── Add component picker ─── */
 const AddCompPicker = ({ onAdd }: { onAdd: (t: ComponentType) => void }) => {
@@ -142,7 +415,7 @@ const AddCompPicker = ({ onAdd }: { onAdd: (t: ComponentType) => void }) => {
         Add Component
       </button>
       {open && (
-        <div className="absolute top-8 left-0 z-20 bg-white border border-[#e5e7eb] rounded-xl shadow-lg p-1.5 w-44">
+        <div className="absolute top-8 left-0 z-20 bg-white border border-[#e5e7eb] rounded-xl shadow-lg p-1.5 w-48">
           {ALL_COMP_TYPES.map((t) => (
             <button key={t} onClick={() => { onAdd(t); setOpen(false); }}
               className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] text-[#111] hover:bg-[#f0ebff] hover:text-[#6100ff] transition-colors">
@@ -154,34 +427,6 @@ const AddCompPicker = ({ onAdd }: { onAdd: (t: ComponentType) => void }) => {
     </div>
   );
 };
-
-/* ─── Quota table ─── */
-const QuotaTable = ({ rows }: { rows: QuotaRow[] }) => (
-  <div className="overflow-hidden border border-[#e5e7eb] rounded-lg">
-    <table className="w-full text-xs [font-family:'Inter',Helvetica]">
-      <thead>
-        <tr className="bg-[#f8f9fb] border-b border-[#e5e7eb]">
-          {["Type","Value","Indicator"].map(h => (
-            <th key={h} className="text-left px-3 py-2 text-[#9ca3af] font-semibold uppercase tracking-wide text-[10px]">{h}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-[#f0f0f3]">
-        {rows.map((r, i) => (
-          <tr key={i} className="hover:bg-[#fafbfc]">
-            <td className="px-3 py-2 text-[#111] font-medium">{r.type}</td>
-            <td className="px-3 py-2 text-[#4b5563]">{r.value}</td>
-            <td className="px-3 py-2">
-              <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${
-                r.indicator === "Fixed" ? "bg-[#ede9fe] text-[#5b21b6]" : "bg-[#dbeafe] text-[#1e40af]"
-              }`}>{r.indicator}</span>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
 
 /* ─── Scenario card ─── */
 const ScenarioCard = ({
@@ -230,64 +475,55 @@ const ScenarioCard = ({
 
       {/* Expanded body */}
       {scenario.expanded && (
-        <div className="px-5 py-4 space-y-5">
-          {/* Sample size + Timeline */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1.5">Sample Size (n)</p>
-              <input type="number" defaultValue={scenario.sampleSize as number}
-                className="w-full px-3 py-2 border border-[#dcdfe6] rounded-lg text-sm [font-family:'Inter',Helvetica] text-[#111] focus:outline-none focus:border-[#6100ff] bg-[#f8f9fb]"
-                placeholder="e.g. 1000"/>
-            </div>
-            <div>
-              <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1.5">Timeline</p>
-              <input type="text" defaultValue={scenario.timeline}
-                className="w-full px-3 py-2 border border-[#dcdfe6] rounded-lg text-sm [font-family:'Inter',Helvetica] text-[#111] focus:outline-none focus:border-[#6100ff] bg-[#f8f9fb]"
-                placeholder="e.g. 10 – 15 business days"/>
-            </div>
-          </div>
+        <div className="px-5 py-5 space-y-5">
 
-          {/* Quotas */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest">Quotas</p>
-              <button className="text-[11px] text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">+ Add row</button>
-            </div>
-            <QuotaTable rows={scenario.quotas} />
-          </div>
-
-          <div className="border-t border-[#f0f0f3]" />
-
-          {/* Methodology */}
-          <div>
-            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-2">Methodology</p>
+          {/* ① Methodology — always first */}
+          <div className="bg-[#f8f9fb] border border-[#e5e7eb] rounded-xl px-4 py-4">
+            <p className="[font-family:'Inter',Helvetica] text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest mb-3">
+              Methodology
+            </p>
             <MethodologySelector value={scenario.methodology} onChange={onMethodology} />
+            {!scenario.methodology && (
+              <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-2">
+                Select a methodology to unlock components below.
+              </p>
+            )}
           </div>
 
-          {/* Components */}
+          {/* ② Components — unlocked after methodology selected */}
           {scenario.methodology ? (
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest">Components</p>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="[font-family:'Inter',Helvetica] text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest">
+                  Components
+                </p>
                 <AddCompPicker onAdd={onAddComp} />
               </div>
+
               {scenario.components.length === 0 ? (
-                <div className="flex flex-col items-center py-6 text-center border-2 border-dashed border-[#e5e7eb] rounded-xl">
+                <div className="flex flex-col items-center py-8 text-center border-2 border-dashed border-[#e5e7eb] rounded-xl">
                   <span className="text-2xl mb-2">📦</span>
-                  <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af]">No components yet. Click <strong>+ Add Component</strong> to begin.</p>
+                  <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af]">
+                    No components yet. Click <strong>+ Add Component</strong> to begin.
+                  </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-2">
                   {scenario.components.map((c) => (
-                    <CompCard key={c.id} comp={c} onRemove={() => onRemoveComp(c.id)} />
+                    <CompSection
+                      key={c.id}
+                      comp={c}
+                      quotas={scenario.quotas}
+                      onRemove={() => onRemoveComp(c.id)}
+                    />
                   ))}
                 </div>
               )}
             </div>
           ) : (
-            <div className="flex flex-col items-center py-4 text-center border-2 border-dashed border-[#e5e7eb] rounded-xl">
+            <div className="flex flex-col items-center py-6 text-center border-2 border-dashed border-[#e5e7eb] rounded-xl">
               <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af]">
-                Select a <strong>methodology</strong> above to enable components
+                Select a <strong>methodology</strong> above to enable components.
               </p>
             </div>
           )}
@@ -297,7 +533,7 @@ const ScenarioCard = ({
   );
 };
 
-/* ─── Version sidebar (panel style, not full-height aside) ─── */
+/* ─── Version panel (left sidebar) ─── */
 const VersionPanel = ({
   versions, activeId, onSelect, onNew,
 }: {
@@ -305,13 +541,10 @@ const VersionPanel = ({
   onSelect: (id: string) => void; onNew: () => void;
 }) => (
   <div className="w-[220px] flex-shrink-0 bg-white border border-[#e5e7eb] rounded-xl overflow-hidden sticky top-0">
-    {/* Header */}
     <div className="px-3 py-3 border-b border-[#e5e7eb] flex items-center justify-between">
       <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">RFQ Versions</span>
       <span className="text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica]">{versions.length}</span>
     </div>
-
-    {/* New version CTA */}
     <div className="px-3 py-2.5 border-b border-[#e5e7eb]">
       <button onClick={onNew}
         className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-[#f0ebff] hover:bg-[#e5daff] text-[#6100ff] text-xs font-medium [font-family:'Inter',Helvetica] transition-colors">
@@ -319,8 +552,6 @@ const VersionPanel = ({
         New RFQ Version
       </button>
     </div>
-
-    {/* Version list */}
     <div className="py-2 space-y-1 px-2">
       {versions.map((v) => (
         <div key={v.id}>
@@ -357,13 +588,12 @@ const VersionPanel = ({
 /* ─── Main exported component ─── */
 export const RFQTabContent = ({ rfpId }: { rfpId: string }) => {
   const [, navigate] = useLocation();
-  const [versions, setVersions]       = useState<RFQVersion[]>(initVersions);
-  const [activeVersionId, setActive]  = useState("v2");
-  const [scenarios, setScenarios]     = useState<Scenario[]>(initScenarios);
+  const [versions, setVersions]      = useState<RFQVersion[]>(initVersions);
+  const [activeVersionId, setActive] = useState("v2");
+  const [scenarios, setScenarios]    = useState<Scenario[]>(initScenarios);
 
   const activeVersion = versions.find(v => v.id === activeVersionId)!;
 
-  /* Version helpers */
   const addVersion = () => {
     const newId = `v${versions.length + 1}`;
     setVersions(prev => [{
@@ -374,10 +604,9 @@ export const RFQTabContent = ({ rfpId }: { rfpId: string }) => {
     setActive(newId);
   };
 
-  /* Scenario helpers */
   const toggle   = (id: string) => setScenarios(prev => prev.map(s => s.id === id ? { ...s, expanded: !s.expanded } : s));
   const setMeth  = (id: string, m: Methodology) => setScenarios(prev => prev.map(s => s.id === id ? { ...s, methodology: m } : s));
-  const addComp  = (id: string, t: ComponentType) => setScenarios(prev => prev.map(s => s.id === id ? { ...s, components: [...s.components, { id: `c${Date.now()}`, type: t, notes: "Enter details…" }] } : s));
+  const addComp  = (id: string, t: ComponentType) => setScenarios(prev => prev.map(s => s.id === id ? { ...s, components: [...s.components, { id: `c${Date.now()}`, type: t }] } : s));
   const rmComp   = (sid: string, cid: string) => setScenarios(prev => prev.map(s => s.id === sid ? { ...s, components: s.components.filter(c => c.id !== cid) } : s));
   const dupScene = (id: string) => {
     const src = scenarios.find(s => s.id === id)!;
@@ -386,23 +615,14 @@ export const RFQTabContent = ({ rfpId }: { rfpId: string }) => {
   const delScene = (id: string) => setScenarios(prev => prev.filter(s => s.id !== id));
   const newScene = () => {
     const n = scenarios.length + 1;
-    setScenarios(prev => [...prev, { id: `s${Date.now()}`, name: `Scenario ${n}`, status: "Draft", sampleSize: "", timeline: "", quotas: [], methodology: null, components: [], expanded: true }]);
+    setScenarios(prev => [...prev, { id: `s${Date.now()}`, name: `Scenario ${n}`, status: "Draft", quotas: [], methodology: null, components: [], expanded: true }]);
   };
 
   return (
     <div className="flex gap-5 items-start">
+      <VersionPanel versions={versions} activeId={activeVersionId} onSelect={setActive} onNew={addVersion} />
 
-      {/* Left: version panel */}
-      <VersionPanel
-        versions={versions}
-        activeId={activeVersionId}
-        onSelect={setActive}
-        onNew={addVersion}
-      />
-
-      {/* Right: scenario workspace */}
       <div className="flex-1 min-w-0 space-y-4">
-
         {/* Active version header */}
         <div className="bg-white border border-[#e5e7eb] rounded-xl px-5 py-4">
           <div className="flex items-start justify-between">
@@ -419,28 +639,26 @@ export const RFQTabContent = ({ rfpId }: { rfpId: string }) => {
                 <span>{scenarios.length} scenario{scenarios.length !== 1 ? "s" : ""}</span>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              {["Edit RFQ", "Duplicate Version", "View Changes"].map(label => (
+            <div className="flex items-center gap-2 flex-wrap justify-end">
+              {["Edit RFQ","Duplicate Version","View Changes"].map(label => (
                 <button key={label}
                   className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
                   {label}
                 </button>
               ))}
-              <button
-                onClick={() => navigate(`/rfp/${rfpId}/rfq/${activeVersionId}`)}
+              <button onClick={() => navigate(`/rfp/${rfpId}/rfq/${activeVersionId}`)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors whitespace-nowrap">
                 Open Full View
                 <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
               </button>
-              <button
-                className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
+              <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
                 Send to Ops
               </button>
             </div>
           </div>
         </div>
 
-        {/* Ops banner — shown when version has Changes Suggested */}
+        {/* Ops banner */}
         {activeVersion.status === "Changes Suggested" && (
           <div className="flex items-center gap-3 p-3.5 bg-[#fffbeb] border border-[#fcd34d] rounded-xl">
             <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className="flex-shrink-0">
@@ -463,7 +681,7 @@ export const RFQTabContent = ({ rfpId }: { rfpId: string }) => {
           </div>
         )}
 
-        {/* Scenarios section */}
+        {/* Scenarios */}
         <div>
           <div className="flex items-center justify-between mb-3">
             <div>
@@ -485,9 +703,7 @@ export const RFQTabContent = ({ rfpId }: { rfpId: string }) => {
                 </svg>
               </div>
               <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm mb-1">No scenarios yet</p>
-              <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] max-w-xs mb-4">
-                Create your first scenario to define sample size, quotas, methodology, and components.
-              </p>
+              <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] max-w-xs mb-4">Create a scenario to define sample size, quotas, methodology, and components.</p>
               <button onClick={newScene}
                 className="flex items-center gap-2 px-4 py-2 bg-[#6100ff] hover:bg-[#4b00cc] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-medium transition-colors">
                 <svg width="12" height="12" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
