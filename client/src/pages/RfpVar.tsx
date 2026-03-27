@@ -1,10 +1,15 @@
 import { useState } from "react";
+import { useSearch } from "wouter";
 import { MemberManagementHeaderSection } from "./sections/MemberManagementHeaderSection";
 import { UserListSection } from "./sections/UserListSection";
 import { RFPsSection } from "./sections/RFPsSection";
 
 export const RfpVar = (): JSX.Element => {
-  const [activeNav, setActiveNav] = useState("Members");
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const [activeNav, setActiveNav] = useState(
+    params.get("tab") === "rfps" ? "RFP's" : "Members"
+  );
 
   return (
     <div className="flex flex-col w-full min-h-screen bg-white">

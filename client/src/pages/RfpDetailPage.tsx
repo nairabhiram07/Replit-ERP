@@ -634,7 +634,7 @@ export const RfpDetailPage = (): JSX.Element => {
       {/* ── Breadcrumb ── */}
       <div className="bg-white border-b border-[#e5e7eb] px-9 py-2.5 flex items-center gap-2">
         <button
-          onClick={() => navigate("/")}
+          onClick={() => navigate("/?tab=rfps")}
           className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] hover:text-[#6100ff] transition-colors"
         >
           RFP's
