@@ -1,8 +1,421 @@
 import { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation, useRoute } from "wouter";
 
 /* ─── Types ─── */
 type TabId = "overview" | "rfq" | "proposal" | "activity";
+type StepState = "done" | "active" | "future";
+interface WorkflowStep { label: string; sub: string | null; state: StepState }
+
+interface RfpDetailData {
+  id: string;
+  title: string;
+  clientName: string;
+  clientColor: string;
+  status: string;
+  statusColor: "blue" | "green" | "amber" | "purple" | "grey";
+  priority: "High" | "Normal" | "Low";
+  priorityColor: "amber" | "grey" | "green";
+  owner: string | null;
+  ownerInitial: string;
+  ownerColor: string;
+  deadline: string;
+  rfqs: number;
+  objective: string;
+  description: string;
+  scopeOfWork: string[];
+  workflowActiveStep: number;
+  hasLatestRfq: boolean;
+  documents: { name: string; size: string; icon: string; date: string }[];
+}
+
+/* ─── Workflow step builder ─── */
+const BASE_STEPS = [
+  { label: "New (HubSpot created)",     sub: null },
+  { label: "Assigned to Pre-sales",     sub: null },
+  { label: "Under review",              sub: null },
+  { label: "In feasibility (RFQ loop)", sub: null },
+  { label: "Win / Lost",                sub: null },
+];
+
+function buildWorkflowSteps(activeStep: number, dates: (string | null)[] = []): WorkflowStep[] {
+  return BASE_STEPS.map((s, i) => ({
+    ...s,
+    sub: dates[i] ?? s.sub,
+    state: (i < activeStep ? "done" : i === activeStep ? "active" : "future") as StepState,
+  }));
+}
+
+/* ─── RFP detail data map ─── */
+const rfpDetailMap: Record<string, RfpDetailData> = {
+  "RFP-2024-001": {
+    id: "RFP-2024-001", title: "Industrial HVAC Procurement",
+    clientName: "Apex Manufacturing Ltd.", clientColor: "#22c55e",
+    status: "Active", statusColor: "green",
+    priority: "Normal", priorityColor: "grey",
+    owner: "Sarah Chen", ownerInitial: "SC", ownerColor: "#22c55e",
+    deadline: "Apr 15, 2024", rfqs: 2,
+    objective: "Reduce energy costs by 30% and improve air quality compliance across facilities.",
+    description: "Multi-site HVAC upgrade across 4 manufacturing plants in the US Midwest.",
+    scopeOfWork: [
+      "Site audits across all 4 facilities",
+      "Equipment specification & vendor shortlisting",
+      "Energy modelling and ROI analysis",
+      "Procurement management and contract negotiation",
+      "Installation oversight and commissioning",
+      "Compliance testing and sign-off",
+    ],
+    workflowActiveStep: 3,
+    hasLatestRfq: true,
+    documents: [
+      { name: "Facility Audit Report.pdf",    size: "3.1 MB", icon: "📄", date: "Jan 20, 2024" },
+      { name: "HVAC Specs v1.xlsx",           size: "940 KB", icon: "📋", date: "Feb 5, 2024"  },
+      { name: "Energy Model.xlsx",            size: "1.2 MB", icon: "📊", date: "Feb 12, 2024" },
+      { name: "Vendor Shortlist.pdf",         size: "420 KB", icon: "📄", date: "Feb 28, 2024" },
+    ],
+  },
+  "RFP-2024-002": {
+    id: "RFP-2024-002", title: "Enterprise Platform Consolidation",
+    clientName: "Global Finance Corp.", clientColor: "#2e256a",
+    status: "In Review", statusColor: "blue",
+    priority: "High", priorityColor: "amber",
+    owner: "James Miller", ownerInitial: "JM", ownerColor: "#f59e0b",
+    deadline: "May 1, 2024", rfqs: 3,
+    objective: "Consolidate 6 legacy systems into a unified platform, cutting IT overhead by 40%.",
+    description: "ERP and CRM licensing consolidation across 8 regional offices.",
+    scopeOfWork: [
+      "Discovery & current-state assessment",
+      "Solution architecture design",
+      "Phased migration planning",
+      "System integration & API development",
+      "UAT support and go-live management",
+      "12-month post-launch support SLA",
+    ],
+    workflowActiveStep: 2,
+    hasLatestRfq: true,
+    documents: [
+      { name: "RFP Document v2.pdf",        size: "2.4 MB", icon: "📄", date: "Feb 14, 2024" },
+      { name: "Technical Specifications",   size: "1.1 MB", icon: "📋", date: "Feb 18, 2024" },
+      { name: "Vendor Questionnaire.xlsx",  size: "480 KB", icon: "📊", date: "Feb 20, 2024" },
+      { name: "NDA – GFC v1.1.pdf",        size: "320 KB", icon: "🔒", date: "Mar 1, 2024"  },
+      { name: "Budget Framework.pdf",       size: "760 KB", icon: "💰", date: "Mar 5, 2024"  },
+    ],
+  },
+  "RFP-2024-003": {
+    id: "RFP-2024-003", title: "Data Center Infrastructure Upgrade",
+    clientName: "TechVentures Inc.", clientColor: "#0ea5e9",
+    status: "Draft", statusColor: "grey",
+    priority: "Normal", priorityColor: "grey",
+    owner: null, ownerInitial: "", ownerColor: "",
+    deadline: "Jun 30, 2024", rfqs: 0,
+    objective: "Achieve 99.99% uptime SLA and reduce power consumption by 25%.",
+    description: "Full hardware refresh and network redesign for primary and DR data centres.",
+    scopeOfWork: [
+      "Current infrastructure audit and capacity planning",
+      "Hardware specification and vendor evaluation",
+      "Network topology redesign",
+      "Migration strategy and downtime minimisation plan",
+      "Power & cooling optimisation",
+      "DR and failover validation",
+    ],
+    workflowActiveStep: 1,
+    hasLatestRfq: false,
+    documents: [
+      { name: "RFP Brief v1.pdf",            size: "1.5 MB", icon: "📄", date: "Mar 10, 2024" },
+      { name: "Infrastructure Inventory.xlsx",size: "880 KB", icon: "📊", date: "Mar 14, 2024" },
+    ],
+  },
+  "RFP-2024-004": {
+    id: "RFP-2024-004", title: "Fleet Management & Telematics",
+    clientName: "Meridian Logistics", clientColor: "#8b5cf6",
+    status: "Draft", statusColor: "grey",
+    priority: "Normal", priorityColor: "grey",
+    owner: "Priya Patel", ownerInitial: "PP", ownerColor: "#8b5cf6",
+    deadline: "Jul 15, 2024", rfqs: 4,
+    objective: "Cut fuel spend by 20% and improve on-time delivery rate to 97%.",
+    description: "Telematics platform for 1,200-vehicle fleet across North America and Europe.",
+    scopeOfWork: [
+      "Fleet telemetry requirements workshop",
+      "Platform vendor evaluation (GPS, IoT, analytics)",
+      "Integration with existing TMS and ERP",
+      "Driver behaviour analytics design",
+      "Fuel optimisation routing algorithms",
+      "Change management and driver training",
+    ],
+    workflowActiveStep: 1,
+    hasLatestRfq: true,
+    documents: [
+      { name: "Fleet Overview.pdf",           size: "2.0 MB", icon: "📄", date: "Feb 28, 2024" },
+      { name: "Requirements Workshop.docx",   size: "730 KB", icon: "📋", date: "Mar 8, 2024"  },
+      { name: "Vendor Matrix.xlsx",           size: "560 KB", icon: "📊", date: "Mar 15, 2024" },
+    ],
+  },
+  "RFP-2024-005": {
+    id: "RFP-2024-005", title: "Cybersecurity Managed Services",
+    clientName: "Northbank Financial", clientColor: "#ef4444",
+    status: "Active", statusColor: "green",
+    priority: "High", priorityColor: "amber",
+    owner: null, ownerInitial: "", ownerColor: "",
+    deadline: "Aug 1, 2024", rfqs: 0,
+    objective: "Achieve ISO 27001 certification and reduce mean time to detect threats to under 1 hour.",
+    description: "24/7 SOC-as-a-service, SIEM deployment, and compliance programme for a Tier 1 bank.",
+    scopeOfWork: [
+      "Security posture assessment and gap analysis",
+      "ISO 27001 readiness programme",
+      "SIEM platform selection and deployment",
+      "24/7 SOC-as-a-service setup and SLA",
+      "Incident response runbook creation",
+      "Quarterly penetration testing cadence",
+    ],
+    workflowActiveStep: 3,
+    hasLatestRfq: false,
+    documents: [
+      { name: "Security Audit 2023.pdf",      size: "4.2 MB", icon: "🔒", date: "Jan 15, 2024" },
+      { name: "ISO 27001 Gap Report.pdf",     size: "1.8 MB", icon: "📄", date: "Feb 20, 2024" },
+      { name: "SOC Requirements.docx",        size: "620 KB", icon: "📋", date: "Mar 1, 2024"  },
+    ],
+  },
+  "RFP-2024-006": {
+    id: "RFP-2024-006", title: "HR & Payroll Platform Migration",
+    clientName: "Castleton Retail Group", clientColor: "#f59e0b",
+    status: "Won", statusColor: "green",
+    priority: "High", priorityColor: "amber",
+    owner: "Marcus Webb", ownerInitial: "MW", ownerColor: "#8b5cf6",
+    deadline: "Jun 10, 2024", rfqs: 0,
+    objective: "Automate payroll for 5,000 employees across 12 countries, reducing processing time by 60%.",
+    description: "Global payroll and HR platform modernisation replacing three legacy systems.",
+    scopeOfWork: [
+      "Global payroll compliance mapping (12 countries)",
+      "Platform selection (Workday / SAP SuccessFactors)",
+      "Data migration from legacy HRIS",
+      "Payroll parallel run and reconciliation",
+      "Employee self-service portal setup",
+      "HR team training and hypercare",
+    ],
+    workflowActiveStep: 4,
+    hasLatestRfq: false,
+    documents: [
+      { name: "HR Systems Audit.pdf",         size: "3.5 MB", icon: "📄", date: "Nov 10, 2023" },
+      { name: "Payroll Compliance Matrix.xlsx",size: "1.4 MB", icon: "📊", date: "Dec 5, 2023"  },
+      { name: "Contract – Castleton.pdf",      size: "890 KB", icon: "🔒", date: "Feb 1, 2024"  },
+    ],
+  },
+  "RFP-2024-007": {
+    id: "RFP-2024-007", title: "Smart Building IoT Sensors",
+    clientName: "Sapphire Properties", clientColor: "#06b6d4",
+    status: "Draft", statusColor: "grey",
+    priority: "Normal", priorityColor: "grey",
+    owner: null, ownerInitial: "", ownerColor: "",
+    deadline: "Sep 30, 2024", rfqs: 0,
+    objective: "Enable dynamic space utilisation and cut building operating costs by 15%.",
+    description: "IoT sensor network and real-time dashboard for 14 commercial properties across London and Manchester.",
+    scopeOfWork: [
+      "Building audit and sensor placement design",
+      "IoT platform and hardware vendor selection",
+      "Network infrastructure planning",
+      "Real-time dashboard and reporting design",
+      "Predictive maintenance alert configuration",
+      "Tenant data privacy compliance review",
+    ],
+    workflowActiveStep: 0,
+    hasLatestRfq: false,
+    documents: [
+      { name: "Property Portfolio Overview.pdf", size: "2.2 MB", icon: "📄", date: "Mar 18, 2024" },
+    ],
+  },
+  "RFP-2024-008": {
+    id: "RFP-2024-008", title: "Cloud Document Management",
+    clientName: "Helix Healthcare", clientColor: "#14b8a6",
+    status: "In Review", statusColor: "blue",
+    priority: "High", priorityColor: "amber",
+    owner: "Dr. Anika Rao", ownerInitial: "AR", ownerColor: "#14b8a6",
+    deadline: "Jul 20, 2024", rfqs: 0,
+    objective: "Reduce document retrieval time from 48 hours to under 5 minutes and achieve HIPAA compliance.",
+    description: "Cloud-based DMS replacement for a 2,000-bed hospital network with strict HIPAA requirements.",
+    scopeOfWork: [
+      "HIPAA compliance gap assessment",
+      "Cloud DMS platform evaluation",
+      "Legacy document migration strategy",
+      "Role-based access control design",
+      "EHR system integration",
+      "Staff training and go-live support",
+    ],
+    workflowActiveStep: 2,
+    hasLatestRfq: false,
+    documents: [
+      { name: "HIPAA Compliance Brief.pdf",   size: "1.9 MB", icon: "🔒", date: "Feb 22, 2024" },
+      { name: "Document Inventory.xlsx",      size: "3.4 MB", icon: "📊", date: "Mar 5, 2024"  },
+      { name: "DMS Requirements.docx",        size: "740 KB", icon: "📋", date: "Mar 12, 2024" },
+    ],
+  },
+  "RFP-2024-009": {
+    id: "RFP-2024-009", title: "Supply Chain Visibility Platform",
+    clientName: "OceanBridge Shipping", clientColor: "#0ea5e9",
+    status: "Active", statusColor: "green",
+    priority: "Normal", priorityColor: "grey",
+    owner: "Lena Hoffman", ownerInitial: "LH", ownerColor: "#0ea5e9",
+    deadline: "Aug 15, 2024", rfqs: 0,
+    objective: "Reduce missed shipment windows by 35% and provide end-to-end customer tracking transparency.",
+    description: "End-to-end supply chain tracking platform spanning 40 global ports and 6 logistics partners.",
+    scopeOfWork: [
+      "Mapping existing shipment data flows and partner APIs",
+      "Platform architecture for global real-time tracking",
+      "Customer-facing tracking portal design",
+      "ETA prediction model development",
+      "Integration with carrier & customs systems",
+      "SLA and exception management dashboards",
+    ],
+    workflowActiveStep: 3,
+    hasLatestRfq: false,
+    documents: [
+      { name: "Logistics Partners API Specs.pdf", size: "2.8 MB", icon: "📄", date: "Feb 14, 2024" },
+      { name: "Port Coverage Map.pdf",             size: "1.1 MB", icon: "🗺️", date: "Feb 28, 2024" },
+    ],
+  },
+  "RFP-2024-010": {
+    id: "RFP-2024-010", title: "Digital Learning Management",
+    clientName: "EduFirst Academy", clientColor: "#6100ff",
+    status: "Closed", statusColor: "grey",
+    priority: "Normal", priorityColor: "grey",
+    owner: "Tom Nguyen", ownerInitial: "TN", ownerColor: "#6100ff",
+    deadline: "May 20, 2024", rfqs: 0,
+    objective: "Increase student engagement scores by 25% and reduce instructor administrative load by 50%.",
+    description: "LMS replacement for 120,000 students across 80 campuses. Project closed — awarded to competitor.",
+    scopeOfWork: [
+      "Current LMS pain-point analysis",
+      "Platform evaluation (Canvas, Moodle, D2L)",
+      "Personalised learning pathway design",
+      "Instructor admin workflow automation",
+      "Content migration from legacy LMS",
+      "Accessibility and mobile-first design review",
+    ],
+    workflowActiveStep: 4,
+    hasLatestRfq: false,
+    documents: [
+      { name: "LMS Evaluation Matrix.xlsx",   size: "980 KB", icon: "📊", date: "Jan 30, 2024" },
+      { name: "Bid Submission.pdf",           size: "5.4 MB", icon: "📄", date: "Apr 10, 2024" },
+      { name: "Close-out Note.pdf",           size: "320 KB", icon: "📋", date: "May 20, 2024" },
+    ],
+  },
+  "RFP-2024-011": {
+    id: "RFP-2024-011", title: "Manufacturing Execution System",
+    clientName: "Precision Robotics Co.", clientColor: "#f97316",
+    status: "Draft", statusColor: "grey",
+    priority: "Normal", priorityColor: "grey",
+    owner: null, ownerInitial: "", ownerColor: "",
+    deadline: "Oct 1, 2024", rfqs: 0,
+    objective: "Reduce production defect rate by 40% and achieve full traceability across the production line.",
+    description: "MES deployment across 3 robotics assembly plants with real-time quality control and traceability.",
+    scopeOfWork: [
+      "Production line audit and process mapping",
+      "MES platform vendor selection",
+      "Integration with existing ERP (SAP)",
+      "Quality control rule engine design",
+      "Serialisation and traceability module",
+      "Operator HMI and KPI dashboard",
+    ],
+    workflowActiveStep: 1,
+    hasLatestRfq: false,
+    documents: [
+      { name: "Plant Audit Summary.pdf",      size: "2.6 MB", icon: "📄", date: "Mar 20, 2024" },
+    ],
+  },
+  "RFP-2024-012": {
+    id: "RFP-2024-012", title: "Consumer Data Platform",
+    clientName: "Luminary Brands", clientColor: "#22c55e",
+    status: "Active", statusColor: "green",
+    priority: "High", priorityColor: "amber",
+    owner: "Rachel Kim", ownerInitial: "RK", ownerColor: "#22c55e",
+    deadline: "Jul 1, 2024", rfqs: 0,
+    objective: "Build a single 360° customer view to power personalisation and improve ROAS by 3×.",
+    description: "CDP implementation unifying data from 8 D2C brands and 4 retail partners into one identity graph.",
+    scopeOfWork: [
+      "Customer data audit across all brands and channels",
+      "Identity resolution and matching strategy",
+      "CDP platform evaluation (Segment, Bloomreach, mParticle)",
+      "Real-time audience segmentation design",
+      "Paid media activation integration",
+      "Privacy and consent management framework",
+    ],
+    workflowActiveStep: 3,
+    hasLatestRfq: false,
+    documents: [
+      { name: "Customer Data Audit.pdf",      size: "3.0 MB", icon: "📄", date: "Feb 10, 2024" },
+      { name: "CDP Vendor Comparison.xlsx",   size: "810 KB", icon: "📊", date: "Mar 2, 2024"  },
+    ],
+  },
+  "RFP-2024-013": {
+    id: "RFP-2024-013", title: "Renewable Energy Monitoring",
+    clientName: "GreenGrid Utilities", clientColor: "#16a34a",
+    status: "Draft", statusColor: "grey",
+    priority: "Normal", priorityColor: "grey",
+    owner: null, ownerInitial: "", ownerColor: "",
+    deadline: "Sep 15, 2024", rfqs: 0,
+    objective: "Maximise energy yield through predictive maintenance and reduce unplanned downtime by 70%.",
+    description: "SCADA and predictive analytics platform for 2.4 GW of solar and wind assets across 6 countries.",
+    scopeOfWork: [
+      "Asset inventory and sensor mapping",
+      "SCADA platform integration design",
+      "Predictive failure model development",
+      "Real-time yield optimisation algorithms",
+      "Multi-country regulatory reporting module",
+      "Operations centre dashboard and alerting",
+    ],
+    workflowActiveStep: 0,
+    hasLatestRfq: false,
+    documents: [
+      { name: "Asset Register 2024.xlsx",     size: "1.7 MB", icon: "📊", date: "Mar 22, 2024" },
+    ],
+  },
+  "RFP-2024-014": {
+    id: "RFP-2024-014", title: "Cloud Contact Centre Platform",
+    clientName: "Starlight Insurance", clientColor: "#ec4899",
+    status: "In Review", statusColor: "blue",
+    priority: "High", priorityColor: "amber",
+    owner: "Olivia Grant", ownerInitial: "OG", ownerColor: "#ec4899",
+    deadline: "Jun 25, 2024", rfqs: 0,
+    objective: "Improve first-call resolution to 85% and reduce average handle time by 20%.",
+    description: "Cloud CCaaS migration replacing on-premise telephony for 1,800 agents across 5 contact centres.",
+    scopeOfWork: [
+      "Current-state contact centre assessment",
+      "CCaaS platform evaluation (Genesys, NICE, Talkdesk)",
+      "IVR and intelligent routing design",
+      "CRM integration for real-time agent assist",
+      "WFM tool integration and scheduling",
+      "Agent and supervisor training programme",
+    ],
+    workflowActiveStep: 2,
+    hasLatestRfq: false,
+    documents: [
+      { name: "Call Centre Assessment.pdf",   size: "2.3 MB", icon: "📄", date: "Feb 18, 2024" },
+      { name: "CCaaS Requirements.docx",      size: "670 KB", icon: "📋", date: "Mar 8, 2024"  },
+    ],
+  },
+  "RFP-2024-015": {
+    id: "RFP-2024-015", title: "Warehouse Robotics Integration",
+    clientName: "FastTrack Fulfilment", clientColor: "#0ea5e9",
+    status: "Draft", statusColor: "grey",
+    priority: "High", priorityColor: "amber",
+    owner: "Dev Anand", ownerInitial: "DA", ownerColor: "#0ea5e9",
+    deadline: "Nov 30, 2024", rfqs: 2,
+    objective: "Increase pick-and-pack throughput by 3× while reducing labour costs by 45%.",
+    description: "AMR and conveyor integration across 4 fulfilment centres, replacing manual pick operations.",
+    scopeOfWork: [
+      "Warehouse layout and flow optimisation",
+      "AMR vendor evaluation (6-River, Locus, Fetch)",
+      "WMS integration for task orchestration",
+      "Conveyor and sorter system design",
+      "Safety certification and compliance review",
+      "Operator retraining and change programme",
+    ],
+    workflowActiveStep: 1,
+    hasLatestRfq: true,
+    documents: [
+      { name: "Warehouse Floor Plans.pdf",    size: "4.1 MB", icon: "🗺️", date: "Mar 5, 2024"  },
+      { name: "AMR Vendor Shortlist.xlsx",    size: "750 KB", icon: "📊", date: "Mar 18, 2024" },
+      { name: "WMS Integration Spec.pdf",     size: "1.3 MB", icon: "📋", date: "Mar 25, 2024" },
+    ],
+  },
+};
 
 /* ─── Shared small components ─── */
 const Avatar = ({
@@ -100,25 +513,15 @@ const ChatPanel = () => {
 };
 
 /* ─── Workflow stepper ─── */
-const workflowSteps = [
-  { label: "New (HubSpot created)",    sub: "Feb 18, 09:12 AM", state: "done"   },
-  { label: "Assigned to Pre-sales",    sub: "Feb 19, 11:40 AM", state: "done"   },
-  { label: "Under review",             sub: null,               state: "active" },
-  { label: "In feasibility (RFQ loop)",sub: null,               state: "future" },
-  { label: "Win / Lost",               sub: null,               state: "future" },
-];
-
-const WorkflowCard = () => (
+const WorkflowCard = ({ steps }: { steps: WorkflowStep[] }) => (
   <SectionCard>
     <SectionTitle>Workflow</SectionTitle>
     <div className="space-y-0">
-      {workflowSteps.map((step, i) => {
-        const isLast = i === workflowSteps.length - 1;
+      {steps.map((step, i) => {
+        const isLast = i === steps.length - 1;
         return (
           <div key={step.label} className="flex gap-3">
-            {/* Spine */}
             <div className="flex flex-col items-center">
-              {/* Node */}
               {step.state === "done" && (
                 <div className="w-5 h-5 rounded-full border-2 border-[#2e256a] bg-[#2e256a] flex items-center justify-center flex-shrink-0">
                   <div className="w-2 h-2 rounded-full bg-white" />
@@ -132,13 +535,11 @@ const WorkflowCard = () => (
               {step.state === "future" && (
                 <div className="w-5 h-5 rounded-full border-2 border-[#d1d5db] bg-white flex-shrink-0" />
               )}
-              {/* Connector line */}
               {!isLast && (
                 <div className={`w-px flex-1 my-1 ${step.state === "future" ? "bg-[#e5e7eb]" : "bg-[#2e256a]"}`}
                   style={{ minHeight: 20 }} />
               )}
             </div>
-            {/* Content */}
             <div className={`pb-4 ${isLast ? "pb-0" : ""}`}>
               <p className={`[font-family:'Inter',Helvetica] text-sm font-medium leading-tight ${
                 step.state === "future" ? "text-[#9ca3af]" : "text-[#111]"
@@ -165,230 +566,231 @@ const WorkflowCard = () => (
 );
 
 /* ─── Overview tab ─── */
-const OverviewTab = () => (
-  <div className="space-y-4">
-    {/* Top row: RFP Details + right sidebar (Latest RFQ + Workflow) */}
-    <div className="grid grid-cols-[1fr_260px] gap-4">
+const OverviewTab = ({ rfp }: { rfp: RfpDetailData }) => {
+  const [, navigate] = useLocation();
+  const steps = buildWorkflowSteps(rfp.workflowActiveStep);
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-[1fr_260px] gap-4">
 
-      {/* LEFT: RFP Details card */}
+        {/* LEFT: RFP Details card */}
+        <SectionCard>
+          <div className="flex items-center justify-between mb-4">
+            <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">RFP Details</span>
+            <button className="flex items-center gap-1.5 text-xs text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+              Edit RFP
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-x-8 gap-y-4">
+            <div>
+              <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Title</p>
+              <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">{rfp.title}</p>
+            </div>
+            <div>
+              <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">RFP ID</p>
+              <span className="inline-flex px-2.5 py-1 rounded-lg bg-[#f1f2f5] [font-family:'Inter',Helvetica] font-semibold text-[#4b5563] text-xs border border-[#e5e7eb]">
+                {rfp.id}
+              </span>
+            </div>
+            <div>
+              <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Client</p>
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0"
+                  style={{ backgroundColor: rfp.clientColor }}>
+                  {rfp.clientName.charAt(0)}
+                </div>
+                <a href="#" className="[font-family:'Inter',Helvetica] font-medium text-[#6100ff] text-sm hover:underline">
+                  {rfp.clientName}
+                </a>
+              </div>
+            </div>
+            <div>
+              <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">RFP Owner</p>
+              {rfp.owner ? (
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0"
+                    style={{ backgroundColor: rfp.ownerColor }}>
+                    {rfp.ownerInitial.charAt(0)}
+                  </div>
+                  <span className="[font-family:'Inter',Helvetica] font-medium text-[#111] text-sm">{rfp.owner}</span>
+                </div>
+              ) : (
+                <button className="[font-family:'Inter',Helvetica] text-sm text-[#6100ff] hover:underline">Assign owner</button>
+              )}
+            </div>
+            <div>
+              <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Presales Group</p>
+              <span className="[font-family:'Inter',Helvetica] text-sm text-[#9ca3af]">—</span>
+            </div>
+            <div>
+              <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Priority</p>
+              <span className="inline-flex px-2.5 py-1 rounded-lg [font-family:'Inter',Helvetica] font-medium text-xs border border-[#e5e7eb]"
+                style={{
+                  backgroundColor: rfp.priority === "High" ? "#fef3c7" : rfp.priority === "Low" ? "#dcfce7" : "#f1f2f5",
+                  color: rfp.priority === "High" ? "#92400e" : rfp.priority === "Low" ? "#166534" : "#4b5563",
+                }}>
+                {rfp.priority}
+              </span>
+            </div>
+          </div>
+
+          <div className="border-t border-[#f0f0f3] my-4" />
+
+          <div className="mb-3">
+            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Objective</p>
+            <p className="[font-family:'Inter',Helvetica] font-normal text-[#111] text-sm leading-relaxed">{rfp.objective}</p>
+          </div>
+          <div className="mb-4">
+            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Description</p>
+            <p className="[font-family:'Inter',Helvetica] font-normal text-[#4b5563] text-sm leading-relaxed">{rfp.description}</p>
+          </div>
+
+          <div className="border-t border-[#f0f0f3] mb-4" />
+
+          <div>
+            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-2">Scope of Work</p>
+            <ul className="grid grid-cols-2 gap-1.5">
+              {rfp.scopeOfWork.map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <svg width="14" height="14" viewBox="0 0 16 16" className="mt-0.5 flex-shrink-0" fill="none">
+                    <circle cx="8" cy="8" r="7" fill="#f0ebff" />
+                    <path d="M5 8l2 2 4-4" stroke="#6100ff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span className="[font-family:'Inter',Helvetica] text-xs text-[#4b5563] leading-snug">{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </SectionCard>
+
+        {/* RIGHT: Workflow */}
+        <div className="space-y-4">
+          <WorkflowCard steps={steps} />
+        </div>
+      </div>
+
+      {/* Documents */}
       <SectionCard>
-        <div className="flex items-center justify-between mb-4">
-          <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">RFP Details</span>
-          <button className="flex items-center gap-1.5 text-xs text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-            </svg>
-            Edit RFP
+        <SectionTitle>Attached Documents</SectionTitle>
+        <div className="grid grid-cols-3 gap-3">
+          {rfp.documents.map(({ name, size, icon, date }) => (
+            <div key={name} className="flex items-center gap-3 p-3 bg-[#f8f9fb] border border-[#e5e7eb] rounded-lg hover:border-[#6100ff] cursor-pointer group transition-colors">
+              <span className="text-lg flex-shrink-0">{icon}</span>
+              <div className="min-w-0">
+                <p className="[font-family:'Inter',Helvetica] font-medium text-[#111] text-xs truncate group-hover:text-[#6100ff]">{name}</p>
+                <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">{size} · {date}</p>
+              </div>
+            </div>
+          ))}
+          <button className="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-[#dcdfe6] rounded-lg text-[#9ca3af] hover:border-[#6100ff] hover:text-[#6100ff] transition-colors cursor-pointer">
+            <svg width="14" height="14" viewBox="0 0 18 18" fill="none"><path d="M9 3V15M3 9H15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+            <span className="[font-family:'Inter',Helvetica] text-xs font-medium">Add file</span>
           </button>
-        </div>
-
-        {/* Grid of fields */}
-        <div className="grid grid-cols-2 gap-x-8 gap-y-4">
-
-          {/* TITLE */}
-          <div>
-            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Title</p>
-            <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Enterprise Software Licensing</p>
-          </div>
-
-          {/* RFP ID */}
-          <div>
-            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">RFP ID</p>
-            <span className="inline-flex px-2.5 py-1 rounded-lg bg-[#f1f2f5] [font-family:'Inter',Helvetica] font-semibold text-[#4b5563] text-xs border border-[#e5e7eb]">
-              RFP-2024-002
-            </span>
-          </div>
-
-          {/* CLIENT */}
-          <div>
-            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Client</p>
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-[#2e256a] flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">G</div>
-              <a href="#" className="[font-family:'Inter',Helvetica] font-medium text-[#6100ff] text-sm hover:underline">
-                Global Finance Corp.
-              </a>
-            </div>
-          </div>
-
-          {/* RFP OWNER */}
-          <div>
-            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">RFP Owner</p>
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-[#f59e0b] flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">J</div>
-              <span className="[font-family:'Inter',Helvetica] font-medium text-[#111] text-sm">James Miller</span>
-            </div>
-          </div>
-
-          {/* PRESALES GROUP */}
-          <div>
-            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Presales Group</p>
-            <span className="[font-family:'Inter',Helvetica] text-sm text-[#9ca3af]">—</span>
-          </div>
-
-          {/* PRIORITY */}
-          <div>
-            <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Priority</p>
-            <span className="inline-flex px-2.5 py-1 rounded-lg bg-[#f1f2f5] [font-family:'Inter',Helvetica] font-medium text-[#4b5563] text-xs border border-[#e5e7eb]">
-              Normal
-            </span>
-          </div>
-        </div>
-
-        {/* Divider */}
-        <div className="border-t border-[#f0f0f3] my-4" />
-
-        {/* OBJECTIVE */}
-        <div className="mb-3">
-          <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Objective</p>
-          <p className="[font-family:'Inter',Helvetica] font-normal text-[#111] text-sm leading-relaxed">
-            Consolidate 6 legacy systems into a unified platform, cutting IT overhead by 40%.
-          </p>
-        </div>
-
-        {/* DESCRIPTION */}
-        <div className="mb-4">
-          <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-1">Description</p>
-          <p className="[font-family:'Inter',Helvetica] font-normal text-[#4b5563] text-sm leading-relaxed">
-            ERP and CRM licensing consolidation.
-          </p>
-        </div>
-
-        {/* Divider */}
-        <div className="border-t border-[#f0f0f3] mb-4" />
-
-        {/* SCOPE OF WORK */}
-        <div>
-          <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-widest mb-2">Scope of Work</p>
-          <ul className="grid grid-cols-2 gap-1.5">
-            {[
-              "Discovery & current-state assessment",
-              "Solution architecture design",
-              "Phased migration planning",
-              "System integration & API development",
-              "UAT support and go-live management",
-              "12-month post-launch support SLA",
-            ].map((item) => (
-              <li key={item} className="flex items-start gap-2">
-                <svg width="14" height="14" viewBox="0 0 16 16" className="mt-0.5 flex-shrink-0" fill="none">
-                  <circle cx="8" cy="8" r="7" fill="#f0ebff" />
-                  <path d="M5 8l2 2 4-4" stroke="#6100ff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <span className="[font-family:'Inter',Helvetica] text-xs text-[#4b5563] leading-snug">{item}</span>
-              </li>
-            ))}
-          </ul>
         </div>
       </SectionCard>
 
-      {/* RIGHT: Workflow only */}
-      <div className="space-y-4">
-        <WorkflowCard />
-      </div>
-    </div>
-
-    {/* Documents */}
-    <SectionCard>
-      <SectionTitle>Attached Documents</SectionTitle>
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          { name: "RFP Document v2.pdf",       size: "2.4 MB",  icon: "📄", date: "Feb 14, 2024" },
-          { name: "Technical Specifications",   size: "1.1 MB",  icon: "📋", date: "Feb 18, 2024" },
-          { name: "Vendor Questionnaire.xlsx",  size: "480 KB",  icon: "📊", date: "Feb 20, 2024" },
-          { name: "NDA – GFC v1.1.pdf",        size: "320 KB",  icon: "🔒", date: "Mar 1, 2024"  },
-          { name: "Budget Framework.pdf",       size: "760 KB",  icon: "💰", date: "Mar 5, 2024"  },
-        ].map(({ name, size, icon, date }) => (
-          <div key={name} className="flex items-center gap-3 p-3 bg-[#f8f9fb] border border-[#e5e7eb] rounded-lg hover:border-[#6100ff] cursor-pointer group transition-colors">
-            <span className="text-lg flex-shrink-0">{icon}</span>
-            <div className="min-w-0">
-              <p className="[font-family:'Inter',Helvetica] font-medium text-[#111] text-xs truncate group-hover:text-[#6100ff]">{name}</p>
-              <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">{size} · {date}</p>
+      {/* Latest RFQ card (only when rfqs > 0) */}
+      {rfp.hasLatestRfq ? (
+        <SectionCard className="!p-0 overflow-hidden">
+          <div className="flex items-center justify-between px-5 pt-4 pb-3">
+            <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Latest RFQ in Work</span>
+            <button className="flex items-center gap-1 text-xs text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
+              View all
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="#6100ff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </button>
+          </div>
+          <div className="flex items-center justify-between px-5 py-2">
+            <div className="flex items-center gap-2">
+              <span className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm">RFQ v{rfp.rfqs}</span>
+              <span className="inline-flex px-2 py-0.5 rounded-md bg-[#f1f2f5] border border-[#e5e7eb] [font-family:'Inter',Helvetica] font-medium text-[#6b7280] text-[11px]">
+                Draft
+              </span>
             </div>
+            <OpenRFQButton rfpId={rfp.id} />
           </div>
-        ))}
-        <button className="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-[#dcdfe6] rounded-lg text-[#9ca3af] hover:border-[#6100ff] hover:text-[#6100ff] transition-colors cursor-pointer">
-          <svg width="14" height="14" viewBox="0 0 18 18" fill="none"><path d="M9 3V15M3 9H15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
-          <span className="[font-family:'Inter',Helvetica] text-xs font-medium">Add file</span>
-        </button>
-      </div>
-    </SectionCard>
-
-    {/* Latest RFQ in Work */}
-    <SectionCard className="!p-0 overflow-hidden">
-      {/* Card header */}
-      <div className="flex items-center justify-between px-5 pt-4 pb-3">
-        <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Latest RFQ in Work</span>
-        <button className="flex items-center gap-1 text-xs text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
-          View all
-          <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="#6100ff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-        </button>
-      </div>
-
-      {/* RFQ title row */}
-      <div className="flex items-center justify-between px-5 py-2">
-        <div className="flex items-center gap-2">
-          <span className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm">RFQ v2</span>
-          <span className="inline-flex px-2 py-0.5 rounded-md bg-[#f1f2f5] border border-[#e5e7eb] [font-family:'Inter',Helvetica] font-medium text-[#6b7280] text-[11px]">
-            Draft
-          </span>
-        </div>
-        <OpenRFQButton />
-      </div>
-
-      {/* Stats row */}
-      <div className="mx-5 mb-3 grid grid-cols-3 divide-x divide-[#e5e7eb] border border-[#e5e7eb] rounded-xl overflow-hidden bg-[#f8f9fb]">
-        {[
-          { label: "Scenarios",      value: "2" },
-          { label: "Est. Value",     value: "—" },
-          { label: "Total Versions", value: "2" },
-        ].map(({ label, value }) => (
-          <div key={label} className="flex flex-col items-center py-3 px-2">
-            <span className="[font-family:'Inter',Helvetica] font-bold text-[#2e256a] text-lg leading-none">{value}</span>
-            <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-1">{label}</span>
+          <div className="mx-5 mb-3 grid grid-cols-3 divide-x divide-[#e5e7eb] border border-[#e5e7eb] rounded-xl overflow-hidden bg-[#f8f9fb]">
+            {[
+              { label: "Scenarios",      value: "2" },
+              { label: "Est. Value",     value: "—" },
+              { label: "Total Versions", value: String(rfp.rfqs) },
+            ].map(({ label, value }) => (
+              <div key={label} className="flex flex-col items-center py-3 px-2">
+                <span className="[font-family:'Inter',Helvetica] font-bold text-[#2e256a] text-lg leading-none">{value}</span>
+                <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-1">{label}</span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-
-      {/* Footer */}
-      <div className="flex items-center gap-4 px-5 py-3 border-t border-[#f0f0f3]">
-        <span className="flex items-center gap-1.5 [font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#9ca3af" strokeWidth="1.3"/><path d="M8 5v3l2 2" stroke="#9ca3af" strokeWidth="1.3" strokeLinecap="round"/></svg>
-          Updated Mar 17, 2026
-        </span>
-        <span className="flex items-center gap-1.5 [font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="2.5" rx="1" fill="#9ca3af"/><rect x="2" y="8" width="12" height="2.5" rx="1" fill="#9ca3af" opacity="0.5"/><rect x="2" y="12" width="8" height="2.5" rx="1" fill="#9ca3af" opacity="0.3"/></svg>
-          Not active
-        </span>
-      </div>
-    </SectionCard>
-  </div>
-);
+          <div className="flex items-center gap-4 px-5 py-3 border-t border-[#f0f0f3]">
+            <span className="flex items-center gap-1.5 [font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#9ca3af" strokeWidth="1.3"/><path d="M8 5v3l2 2" stroke="#9ca3af" strokeWidth="1.3" strokeLinecap="round"/></svg>
+              Updated recently
+            </span>
+            <span className="flex items-center gap-1.5 [font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="2.5" rx="1" fill="#9ca3af"/><rect x="2" y="8" width="12" height="2.5" rx="1" fill="#9ca3af" opacity="0.5"/><rect x="2" y="12" width="8" height="2.5" rx="1" fill="#9ca3af" opacity="0.3"/></svg>
+              Not active
+            </span>
+          </div>
+        </SectionCard>
+      ) : (
+        <SectionCard>
+          <div className="flex flex-col items-center py-8 text-center">
+            <div className="w-12 h-12 rounded-xl bg-[#f0ebff] flex items-center justify-center mb-3">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+            </div>
+            <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm mb-1">No RFQs yet</p>
+            <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] max-w-xs leading-relaxed mb-4">
+              Create an RFQ to define sample size, quotas, methodology, and pricing for this RFP.
+            </p>
+            <button onClick={() => navigate(`/rfp/${rfp.id}/rfq/v1`)}
+              className="flex items-center gap-2 px-4 py-2 bg-[#6100ff] hover:bg-[#4b00cc] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-medium transition-colors">
+              <svg width="12" height="12" viewBox="0 0 18 18" fill="none"><path d="M9 3V15M3 9H15" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
+              Create RFQ
+            </button>
+          </div>
+        </SectionCard>
+      )}
+    </div>
+  );
+};
 
 /* ─── RFQ tab ─── */
-const RFQTab = () => (
-  <div className="flex flex-col items-center justify-center py-24 text-center">
-    <div className="w-16 h-16 rounded-2xl bg-[#f0ebff] flex items-center justify-center mb-5">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-        <polyline points="14 2 14 8 20 8" />
-        <line x1="16" y1="13" x2="8" y2="13" />
-        <line x1="16" y1="17" x2="8" y2="17" />
-        <polyline points="10 9 9 9 8 9" />
-      </svg>
+const RFQTab = ({ rfp }: { rfp: RfpDetailData }) => {
+  const [, navigate] = useLocation();
+  return (
+    <div className="flex flex-col items-center justify-center py-24 text-center">
+      <div className="w-16 h-16 rounded-2xl bg-[#f0ebff] flex items-center justify-center mb-5">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="16" y1="13" x2="8" y2="13" />
+          <line x1="16" y1="17" x2="8" y2="17" />
+          <polyline points="10 9 9 9 8 9" />
+        </svg>
+      </div>
+      <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-base mb-2">RFQ details will be added here</p>
+      <p className="[font-family:'Inter',Helvetica] font-normal text-[#9ca3af] text-sm max-w-xs leading-relaxed">
+        Request for Quotation content will appear in this tab once RFQs are created and linked to this RFP.
+      </p>
+      <button
+        onClick={() => navigate(`/rfp/${rfp.id}/rfq/v1`)}
+        className="mt-6 flex items-center gap-2 px-4 py-2 bg-[#6100ff] hover:bg-[#4b00cc] rounded-lg text-white text-sm [font-family:'Inter',Helvetica] font-medium transition-colors">
+        <svg width="14" height="14" viewBox="0 0 18 18" fill="none"><path d="M9 3V15M3 9H15" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
+        Create RFQ
+      </button>
     </div>
-    <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-base mb-2">RFQ details will be added here</p>
-    <p className="[font-family:'Inter',Helvetica] font-normal text-[#9ca3af] text-sm max-w-xs leading-relaxed">
-      Request for Quotation content will appear in this tab once RFQs are created and linked to this RFP.
-    </p>
-    <button className="mt-6 flex items-center gap-2 px-4 py-2 bg-[#6100ff] hover:bg-[#4b00cc] rounded-lg text-white text-sm [font-family:'Inter',Helvetica] font-medium transition-colors">
-      <svg width="14" height="14" viewBox="0 0 18 18" fill="none"><path d="M9 3V15M3 9H15" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
-      Create RFQ
-    </button>
-  </div>
-);
+  );
+};
 
 /* ─── Latest Proposal Template tab ─── */
-const ProposalTab = () => {
+const ProposalTab = ({ rfp }: { rfp: RfpDetailData }) => {
   const [activeSection, setActiveSection] = useState("exec");
   const sections = [
     { id: "exec",         label: "Executive Summary"  },
@@ -399,12 +801,12 @@ const ProposalTab = () => {
     { id: "assumptions",  label: "Assumptions"        },
   ];
   const sectionContent: Record<string, { heading: string; body: string }> = {
-    exec:         { heading: "Executive Summary",   body: "This proposal outlines a comprehensive approach to consolidating Global Finance Corp.'s six legacy enterprise platforms into a modern, cloud-native infrastructure. Our solution leverages industry-proven migration frameworks, API-first architecture, and embedded analytics to deliver measurable ROI within 24 months." },
+    exec:         { heading: "Executive Summary",   body: `This proposal outlines our approach to delivering ${rfp.title} for ${rfp.clientName}. Our solution leverages industry-proven methodologies and a proven delivery framework to meet the client's objectives and provide measurable ROI within the project timeline.` },
     scope:        { heading: "Scope & Methodology", body: "We will adopt an Agile-Waterfall hybrid delivery model across five phases: Discovery, Architecture, Build, Migration, and Hyper-care. Each phase is time-boxed with clear milestones and acceptance criteria agreed upon at kick-off." },
-    audience:     { heading: "Audience Definition", body: "Primary stakeholders include the CIO, CFO, and Heads of Operations across eight regional offices. Secondary audience includes 2,400 end users who will require tailored change management and training programmes." },
-    deliverables: { heading: "Deliverables",        body: "Key deliverables include: a unified data platform, API gateway, embedded BI dashboard suite, migration runbooks, UAT sign-off documentation, training materials, and a 12-month hyper-care support pack." },
-    timeline:     { heading: "Timeline",            body: "The full programme is estimated at 52 weeks from contract signature. Phase 1 (Discovery) begins week 1. Go-live is targeted for Q1 2026, with hyper-care running through Q4 2026." },
-    assumptions:  { heading: "Assumptions",         body: "This proposal assumes: (1) access to all legacy system documentation within 2 weeks of kick-off; (2) a dedicated client project manager and technical lead; (3) no regulatory changes affecting data residency requirements during the programme." },
+    audience:     { heading: "Audience Definition", body: `Primary stakeholders include senior leadership and operational heads at ${rfp.clientName}. Secondary audience includes end users who will require tailored change management and training programmes.` },
+    deliverables: { heading: "Deliverables",        body: `Key deliverables include: ${rfp.scopeOfWork.slice(0, 3).join(", ")}, and full documentation and handover pack.` },
+    timeline:     { heading: "Timeline",            body: `The full programme is estimated at 12–24 weeks from contract signature. Delivery is targeted before the ${rfp.deadline} deadline, with a hyper-care period extending 8 weeks post go-live.` },
+    assumptions:  { heading: "Assumptions",         body: `This proposal assumes: (1) timely access to all relevant documentation within 2 weeks of kick-off; (2) a dedicated client project manager and technical lead from ${rfp.clientName}; (3) no major scope changes after architecture sign-off.` },
   };
 
   return (
@@ -414,14 +816,13 @@ const ProposalTab = () => {
           <div>
             <div className="flex items-center gap-3 mb-1">
               <h3 className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-base">
-                Global Finance Corp. — Enterprise Proposal v2.1
+                {rfp.clientName} — {rfp.title} Proposal v1.0
               </h3>
-              <StatusBadge label="In Review" color="blue" />
+              <StatusBadge label={rfp.status} color={rfp.statusColor} />
             </div>
             <div className="flex items-center gap-4 text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica]">
-              <span>Version 2.1</span><span>·</span>
-              <span>Last updated Mar 22, 2024</span><span>·</span>
-              <span>Owner: James Miller</span>
+              <span>Version 1.0</span><span>·</span>
+              <span>Owner: {rfp.owner ?? "Unassigned"}</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -440,22 +841,6 @@ const ProposalTab = () => {
           </div>
         </div>
       </SectionCard>
-
-      <div className="grid grid-cols-6 gap-3">
-        {[
-          { label: "Methodology",   value: "Agile-Waterfall Hybrid" },
-          { label: "Target Market", value: "Enterprise Finance"      },
-          { label: "Sample Size",   value: "2,400 Users"             },
-          { label: "Deliverables",  value: "14 Items"                },
-          { label: "Timeline",      value: "52 Weeks"                },
-          { label: "Assumptions",   value: "3 Defined"               },
-        ].map(({ label, value }) => (
-          <div key={label} className="bg-white border border-[#e5e7eb] rounded-xl p-3 text-center">
-            <p className="[font-family:'Inter',Helvetica] text-[10px] text-[#9ca3af] uppercase tracking-wide mb-1">{label}</p>
-            <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-xs leading-snug">{value}</p>
-          </div>
-        ))}
-      </div>
 
       <div className="grid grid-cols-[200px_1fr] gap-4">
         <div className="space-y-0.5">
@@ -482,45 +867,6 @@ const ProposalTab = () => {
           </p>
         </SectionCard>
       </div>
-
-      <SectionCard>
-        <SectionTitle>Reference Attachments</SectionTitle>
-        <div className="grid grid-cols-4 gap-3">
-          {[
-            { name: "Proposal Draft v2.1.docx", size: "1.8 MB", icon: "📝" },
-            { name: "Pricing Model.xlsx",        size: "640 KB", icon: "📊" },
-            { name: "Case Study — FSI.pdf",      size: "2.1 MB", icon: "📄" },
-            { name: "Architecture Diagram",      size: "880 KB", icon: "🗺️" },
-          ].map(({ name, size, icon }) => (
-            <div key={name} className="flex items-center gap-2.5 p-3 bg-[#f8f9fb] border border-[#e5e7eb] rounded-lg hover:border-[#6100ff] cursor-pointer group transition-colors">
-              <span className="text-base flex-shrink-0">{icon}</span>
-              <div className="min-w-0">
-                <p className="[font-family:'Inter',Helvetica] font-medium text-[#111] text-xs truncate group-hover:text-[#6100ff]">{name}</p>
-                <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">{size}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </SectionCard>
-
-      <SectionCard>
-        <SectionTitle>Version History</SectionTitle>
-        <div className="space-y-2.5">
-          {[
-            { ver: "v2.1", by: "James Miller", date: "Mar 22, 2024", note: "Updated scope section and assumptions"  },
-            { ver: "v2.0", by: "Anika Rao",    date: "Mar 15, 2024", note: "Architecture section rewritten"         },
-            { ver: "v1.5", by: "Lena Hoffman", date: "Mar 5, 2024",  note: "Added pricing model and timeline"       },
-            { ver: "v1.0", by: "James Miller", date: "Feb 28, 2024", note: "Initial draft created"                  },
-          ].map(({ ver, by, date, note }) => (
-            <div key={ver} className="flex items-center gap-4 py-2 border-b border-[#f0f0f3] last:border-b-0">
-              <span className="[font-family:'Inter',Helvetica] font-semibold text-[#6100ff] text-xs w-8 flex-shrink-0">{ver}</span>
-              <span className="[font-family:'Inter',Helvetica] text-xs text-[#111] w-28 flex-shrink-0">{by}</span>
-              <span className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] w-24 flex-shrink-0">{date}</span>
-              <span className="[font-family:'Inter',Helvetica] text-xs text-[#6b7280]">{note}</span>
-            </div>
-          ))}
-        </div>
-      </SectionCard>
     </div>
   );
 };
@@ -530,9 +876,9 @@ const activityLog = [
   { id: 1, user: "James Miller",  initials: "JM", color: "#f59e0b", action: "Updated the RFP scope section",           time: "Mar 22, 2024 · 3:14 PM",  type: "edit"   },
   { id: 2, user: "Anika Rao",     initials: "AR", color: "#14b8a6", action: "Flagged 2 assumptions for legal review",   time: "Mar 21, 2024 · 11:08 AM", type: "flag"   },
   { id: 3, user: "System",        initials: "SY", color: "#6b7280", action: "Status changed to In Review",              time: "Mar 20, 2024 · 09:00 AM", type: "status" },
-  { id: 4, user: "Lena Hoffman",  initials: "LH", color: "#0ea5e9", action: "Uploaded Budget Framework.pdf",            time: "Mar 19, 2024 · 4:52 PM",  type: "file"   },
-  { id: 5, user: "James Miller",  initials: "JM", color: "#f59e0b", action: "Linked RFQ-2024-017 to this RFP",         time: "Mar 18, 2024 · 2:30 PM",  type: "link"   },
-  { id: 6, user: "Anika Rao",     initials: "AR", color: "#14b8a6", action: "Added proposal template v2.1",             time: "Mar 17, 2024 · 10:15 AM", type: "edit"   },
+  { id: 4, user: "Lena Hoffman",  initials: "LH", color: "#0ea5e9", action: "Uploaded supporting document",             time: "Mar 19, 2024 · 4:52 PM",  type: "file"   },
+  { id: 5, user: "James Miller",  initials: "JM", color: "#f59e0b", action: "Linked latest RFQ to this RFP",           time: "Mar 18, 2024 · 2:30 PM",  type: "link"   },
+  { id: 6, user: "Anika Rao",     initials: "AR", color: "#14b8a6", action: "Added proposal template v1.0",             time: "Mar 17, 2024 · 10:15 AM", type: "edit"   },
   { id: 7, user: "System",        initials: "SY", color: "#6b7280", action: "RFP assigned to pre-sales team",           time: "Feb 19, 2024 · 11:40 AM", type: "assign" },
   { id: 8, user: "System",        initials: "SY", color: "#6b7280", action: "RFP created via HubSpot integration",      time: "Feb 18, 2024 · 09:12 AM", type: "create" },
 ];
@@ -559,14 +905,12 @@ const ActivityTab = () => (
           const isLast = i === activityLog.length - 1;
           return (
             <div key={event.id} className="flex gap-4">
-              {/* Timeline spine */}
               <div className="flex flex-col items-center flex-shrink-0">
                 <div className="w-8 h-8 rounded-full bg-[#f8f9fb] border border-[#e5e7eb] flex items-center justify-center">
                   {typeIcon(event.type)}
                 </div>
                 {!isLast && <div className="w-px flex-1 bg-[#e5e7eb] my-1" style={{ minHeight: 20 }} />}
               </div>
-              {/* Content */}
               <div className={`flex-1 pb-5 ${isLast ? "pb-0" : ""}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -590,12 +934,12 @@ const ActivityTab = () => (
   </div>
 );
 
-/* ─── RFQ "Open" button helper ─── */
-const OpenRFQButton = () => {
+/* ─── RFQ "Open" button ─── */
+const OpenRFQButton = ({ rfpId }: { rfpId: string }) => {
   const [, navigate] = useLocation();
   return (
     <button
-      onClick={() => navigate("/rfp/RFP-2024-002/rfq/v2")}
+      onClick={() => navigate(`/rfp/${rfpId}/rfq/v2`)}
       className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2e256a] hover:bg-[#231c58] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-semibold transition-colors">
       Open
       <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
@@ -603,11 +947,37 @@ const OpenRFQButton = () => {
   );
 };
 
+/* ─── 404 fallback ─── */
+const RfpNotFound = ({ id }: { id: string }) => {
+  const [, navigate] = useLocation();
+  return (
+    <div className="flex flex-col min-h-screen bg-[#f6f8fa] items-center justify-center gap-4">
+      <div className="w-14 h-14 rounded-2xl bg-[#f0ebff] flex items-center justify-center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-lg">RFP not found</p>
+      <p className="[font-family:'Inter',Helvetica] text-sm text-[#9ca3af]">No data found for <strong>{id}</strong></p>
+      <button onClick={() => navigate("/?tab=rfps")}
+        className="px-4 py-2 bg-[#6100ff] text-white rounded-lg text-sm [font-family:'Inter',Helvetica] font-medium hover:bg-[#4b00cc] transition-colors">
+        Back to RFP list
+      </button>
+    </div>
+  );
+};
+
 /* ─── Main page ─── */
 export const RfpDetailPage = (): JSX.Element => {
   const [, navigate] = useLocation();
+  const [, params]   = useRoute("/rfp/:id");
   const [activeTab, setActiveTab] = useState<TabId>("overview");
-  const [chatOpen, setChatOpen] = useState(true);
+  const [chatOpen, setChatOpen]   = useState(true);
+
+  const id  = params?.id ?? "";
+  const rfp = rfpDetailMap[id];
+
+  if (!rfp) return <RfpNotFound id={id} />;
 
   const tabs: { id: TabId; label: string }[] = [
     { id: "overview",  label: "Overview"                 },
@@ -650,7 +1020,9 @@ export const RfpDetailPage = (): JSX.Element => {
           RFP's
         </button>
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4.5 3l3 3-3 3" stroke="#d1d5db" strokeWidth="1.2" strokeLinecap="round"/></svg>
-        <span className="[font-family:'Inter',Helvetica] text-xs text-[#6b7280] font-medium">RFP-2024-002 — Global Finance Corp.</span>
+        <span className="[font-family:'Inter',Helvetica] text-xs text-[#6b7280] font-medium">
+          {rfp.id} — {rfp.clientName}
+        </span>
       </div>
 
       {/* ── RFP Header card ── */}
@@ -659,30 +1031,36 @@ export const RfpDetailPage = (): JSX.Element => {
           <div>
             <div className="flex items-center gap-3 mb-1">
               <h1 className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-xl tracking-tight">
-                Enterprise Platform Consolidation
+                {rfp.title}
               </h1>
-              <StatusBadge label="In Review" color="blue" />
-              <StatusBadge label="High Priority" color="amber" />
+              <StatusBadge label={rfp.status} color={rfp.statusColor} />
+              {rfp.priority === "High" && <StatusBadge label="High Priority" color="amber" />}
             </div>
             <div className="flex items-center gap-5 text-xs [font-family:'Inter',Helvetica] text-[#6b7280]">
               <span className="flex items-center gap-1.5">
                 <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M2 6h12M5 2v2M11 2v2M3 4h10a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" stroke="#9ca3af" strokeWidth="1.2" strokeLinecap="round"/></svg>
-                Due May 1, 2024
+                Due {rfp.deadline}
               </span>
-              <span>RFP-2024-002</span>
+              <span>{rfp.id}</span>
               <span className="flex items-center gap-1.5">
-                <div className="w-4 h-4 rounded-full bg-[#2e256a] flex items-center justify-center text-white text-[8px] font-bold">G</div>
-                <a href="#" className="text-[#6100ff] hover:underline">Global Finance Corp.</a>
+                <div className="w-4 h-4 rounded-full flex items-center justify-center text-white text-[8px] font-bold"
+                  style={{ backgroundColor: rfp.clientColor }}>
+                  {rfp.clientName.charAt(0)}
+                </div>
+                <a href="#" className="text-[#6100ff] hover:underline">{rfp.clientName}</a>
               </span>
-              <span className="flex items-center gap-1.5">
-                <div className="w-4 h-4 rounded-full bg-[#f59e0b] flex items-center justify-center text-white text-[8px] font-bold">J</div>
-                James Miller
-              </span>
-              <span>3 RFQs linked</span>
+              {rfp.owner && (
+                <span className="flex items-center gap-1.5">
+                  <div className="w-4 h-4 rounded-full flex items-center justify-center text-white text-[8px] font-bold"
+                    style={{ backgroundColor: rfp.ownerColor }}>
+                    {rfp.ownerInitial.charAt(0)}
+                  </div>
+                  {rfp.owner}
+                </span>
+              )}
+              <span>{rfp.rfqs} RFQ{rfp.rfqs !== 1 ? "s" : ""} linked</span>
             </div>
           </div>
-
-          {/* Action buttons — no "View Client Overview" */}
           <div className="flex items-center gap-2 flex-shrink-0">
             {["Edit RFP", "Share"].map((label) => (
               <button key={label} className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium whitespace-nowrap bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
@@ -698,10 +1076,7 @@ export const RfpDetailPage = (): JSX.Element => {
 
       {/* ── Main workspace layout ── */}
       <div className="flex flex-1 overflow-hidden">
-
-        {/* Left: tabs + content */}
         <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-
           {/* Tab bar */}
           <div className="bg-white border-b border-[#e5e7eb] px-9 flex items-center gap-0 flex-shrink-0">
             {tabs.map((tab) => (
@@ -719,12 +1094,11 @@ export const RfpDetailPage = (): JSX.Element => {
               </button>
             ))}
           </div>
-
           {/* Tab content */}
           <div className="flex-1 px-9 py-6">
-            {activeTab === "overview"  && <OverviewTab />}
-            {activeTab === "rfq"       && <RFQTab />}
-            {activeTab === "proposal"  && <ProposalTab />}
+            {activeTab === "overview"  && <OverviewTab rfp={rfp} />}
+            {activeTab === "rfq"       && <RFQTab rfp={rfp} />}
+            {activeTab === "proposal"  && <ProposalTab rfp={rfp} />}
             {activeTab === "activity"  && <ActivityTab />}
           </div>
         </div>
@@ -733,7 +1107,6 @@ export const RfpDetailPage = (): JSX.Element => {
         <aside className={`flex-shrink-0 bg-white border-l border-[#e5e7eb] flex flex-col overflow-hidden transition-all duration-300 ${chatOpen ? "w-[280px]" : "w-10"}`}>
           {chatOpen ? (
             <>
-              {/* collapse trigger inside the panel header */}
               <div className="px-4 py-3 border-b border-[#e5e7eb] flex items-center justify-between flex-shrink-0">
                 <div className="flex items-center gap-2">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="2" strokeLinecap="round">
@@ -751,49 +1124,20 @@ export const RfpDetailPage = (): JSX.Element => {
                   </svg>
                 </button>
               </div>
-              {/* Messages */}
-              <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
-                {messages.map((m) => (
-                  <div key={m.id} className="flex gap-2.5">
-                    <Avatar initials={m.initials} color={m.color} size={7} />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-baseline gap-2 mb-0.5">
-                        <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-xs">{m.author}</span>
-                        <span className="[font-family:'Inter',Helvetica] text-[10px] text-[#9ca3af]">{m.time}</span>
-                      </div>
-                      <p className="[font-family:'Inter',Helvetica] font-normal text-[#4b5563] text-xs leading-relaxed">{m.text}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {/* Input */}
-              <div className="px-3 pb-3 pt-2 border-t border-[#e5e7eb] flex-shrink-0">
-                <div className="flex items-center gap-2 bg-[#f8f9fb] border border-[#e5e7eb] rounded-xl px-3 py-2">
-                  <input
-                    className="flex-1 bg-transparent border-none outline-none [font-family:'Inter',Helvetica] text-xs text-[#111] placeholder:text-[#b0b5bf]"
-                    placeholder="Add a comment…"
-                  />
-                  <button className="w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-lg bg-[#6100ff]">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round">
-                      <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
+              <ChatPanel />
             </>
           ) : (
-            /* Collapsed state — vertical icon strip */
             <div className="flex flex-col items-center pt-3 gap-3">
               <button
                 onClick={() => setChatOpen(true)}
                 title="Open chat"
                 className="w-7 h-7 flex items-center justify-center rounded hover:bg-[#f0ebff] transition-colors"
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="2" strokeLinecap="round">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="2" strokeLinecap="round">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>
               </button>
-              <div className="w-px flex-1 bg-[#e5e7eb] mx-auto" />
+              <div className="w-px flex-1 bg-[#e5e7eb]" />
             </div>
           )}
         </aside>
