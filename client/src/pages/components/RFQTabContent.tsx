@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useLocation } from "wouter";
 
 /* ─── Types ─── */
@@ -122,37 +122,102 @@ const MethodologySelector = ({ value, onChange }: { value: Methodology; onChange
   </div>
 );
 
-/* ─── Quota table ─── */
-const QuotaTable = ({ rows, onAddRow }: { rows: QuotaRow[]; onAddRow: () => void }) => (
-  <div>
-    <div className="overflow-hidden border border-[#e5e7eb] rounded-lg mb-2">
-      <table className="w-full text-xs [font-family:'Inter',Helvetica]">
-        <thead>
-          <tr className="bg-[#f8f9fb] border-b border-[#e5e7eb]">
-            {["Type","Value","Indicator"].map(h => (
-              <th key={h} className="text-left px-3 py-2 text-[#9ca3af] font-semibold uppercase tracking-wide text-[10px]">{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[#f0f0f3]">
-          {rows.map((r, i) => (
-            <tr key={i} className="hover:bg-[#fafbfc]">
-              <td className="px-3 py-2 text-[#111] font-medium">{r.type}</td>
-              <td className="px-3 py-2 text-[#4b5563]">{r.value}</td>
-              <td className="px-3 py-2">
-                <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${
-                  r.indicator === "Fixed" ? "bg-[#ede9fe] text-[#5b21b6]" : "bg-[#dbeafe] text-[#1e40af]"
-                }`}>{r.indicator}</span>
-              </td>
+/* ─── Quota builder data (from screenshot) ─── */
+interface QuotaBuilderRow { group: string; category: string; split: string; feasible: number; cpi: number }
+const QUOTA_BUILDER_ROWS: QuotaBuilderRow[] = [
+  { group: "Geography",        category: "South",                          split: "Min.10", feasible: 50,  cpi: 10  },
+  { group: "Geography",        category: "West",                           split: "Min.10", feasible: 50,  cpi: 15  },
+  { group: "Geography",        category: "Midwest",                        split: "Min.10", feasible: 50,  cpi: 20  },
+  { group: "Geography",        category: "Northeast",                      split: "Max.10", feasible: 50,  cpi: 25  },
+  { group: "Gender",           category: "Female",                         split: "Min.10", feasible: 100, cpi: 30  },
+  { group: "Gender",           category: "Male",                           split: "Min.10", feasible: 100, cpi: 35  },
+  { group: "Age",              category: "Gen Z (18–28)",                  split: "Min.10", feasible: 40,  cpi: 40  },
+  { group: "Age",              category: "Millennials (29–44)",            split: "Min.10", feasible: 60,  cpi: 45  },
+  { group: "Age",              category: "Gen X (45–60)",                  split: "Min.10", feasible: 20,  cpi: 50  },
+  { group: "Age",              category: "Boomers (65+)",                  split: "Min.10", feasible: 80,  cpi: 55  },
+  { group: "Household Income", category: "$100k – $200k",                  split: "Min.20", feasible: 80,  cpi: 60  },
+  { group: "Household Income", category: "$200k+",                         split: "Min.20", feasible: 120, cpi: 65  },
+  { group: "Company Size",     category: "SMB (50–499 FTEs)",              split: "Max.10", feasible: 50,  cpi: 70  },
+  { group: "Company Size",     category: "Mid-Market (499–999 FTEs)",      split: "Max.10", feasible: 50,  cpi: 75  },
+  { group: "Company Size",     category: "Enterprise (5,000+ FTEs)",       split: "Max.10", feasible: 100, cpi: 80  },
+  { group: "Industries",       category: "Industrial & Manufacturing",      split: "Min.10", feasible: 10,  cpi: 85  },
+  { group: "Industries",       category: "Logistics & Warehousing",        split: "Min.10", feasible: 20,  cpi: 90  },
+  { group: "Industries",       category: "Commercial & Retail",            split: "Min.10", feasible: 20,  cpi: 95  },
+  { group: "Industries",       category: "Agricultural",                   split: "Min.10", feasible: 50,  cpi: 100 },
+  { group: "Industries",       category: "Sports & Leisure (non-pro)",     split: "Min.10", feasible: 50,  cpi: 105 },
+  { group: "Industries",       category: "Public Sector (local authority)", split: "Min.10", feasible: 30,  cpi: 110 },
+  { group: "Industries",       category: "Other infrastructure industries", split: "Min.10", feasible: 20,  cpi: 115 },
+];
+
+const downloadCSV = (rows: QuotaBuilderRow[], filename: string) => {
+  const header = ["Group","Category","Sample / % Split","Feasible","CPI"].join(",");
+  const body = rows.map(r => [r.group, `"${r.category}"`, r.split, r.feasible, r.cpi].join(",")).join("\n");
+  const blob = new Blob([header + "\n" + body], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+};
+
+/* ─── Quota builder modal ─── */
+const QuotaBuilderModal = ({ rows, onClose }: { rows: QuotaBuilderRow[]; onClose: () => void }) => (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
+    <div className="bg-white rounded-2xl shadow-2xl w-[680px] max-h-[80vh] flex flex-col overflow-hidden"
+      onClick={e => e.stopPropagation()}>
+      {/* Modal header */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-[#e5e7eb] flex-shrink-0">
+        <div>
+          <p className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm">Quota Builder</p>
+          <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-0.5">
+            quota_builder_v1.xlsx · {rows.length} rows
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={() => downloadCSV(rows, "quota_builder_v1.csv")}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2v8M5 7l3 3 3-3M3 12h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            Download CSV
+          </button>
+          <button onClick={onClose}
+            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[#f0f0f3] text-[#9ca3af] hover:text-[#111] transition-colors">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+      {/* Table */}
+      <div className="overflow-y-auto flex-1">
+        <table className="w-full text-xs [font-family:'Inter',Helvetica]">
+          <thead className="sticky top-0">
+            <tr className="bg-[#f8f9fb] border-b border-[#e5e7eb]">
+              {["Group","Category","Sample / % Split","Feasible","CPI"].map(h => (
+                <th key={h} className="text-left px-4 py-2.5 text-[#9ca3af] font-semibold uppercase tracking-wide text-[10px] whitespace-nowrap">{h}</th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-[#f0f0f3]">
+            {rows.map((r, i) => {
+              const prevGroup = i > 0 ? rows[i - 1].group : null;
+              const isNewGroup = r.group !== prevGroup;
+              return (
+                <tr key={i} className={`hover:bg-[#fafbfc] ${isNewGroup && i > 0 ? "border-t-2 border-[#e5e7eb]" : ""}`}>
+                  <td className="px-4 py-2.5 font-semibold text-[#111]">
+                    {isNewGroup ? r.group : <span className="text-transparent select-none">—</span>}
+                  </td>
+                  <td className="px-4 py-2.5 text-[#374151]">{r.category}</td>
+                  <td className="px-4 py-2.5">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                      r.split.startsWith("Min") ? "bg-[#dbeafe] text-[#1e40af]" : "bg-[#fef3c7] text-[#92400e]"
+                    }`}>{r.split}</span>
+                  </td>
+                  <td className="px-4 py-2.5 text-[#374151] font-medium">{r.feasible}</td>
+                  <td className="px-4 py-2.5 text-[#374151]">${r.cpi}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
-    <button onClick={onAddRow}
-      className="text-[11px] text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
-      + Add row
-    </button>
   </div>
 );
 
@@ -357,10 +422,84 @@ const NotesFields = () => {
   );
 };
 
-const QuotaBuilderFields = ({ quotas }: { quotas: QuotaRow[] }) => {
-  const [rows, setRows] = useState<QuotaRow[]>(quotas);
+const QuotaBuilderFields = () => {
+  const [rows, setRows]           = useState<QuotaBuilderRow[]>(QUOTA_BUILDER_ROWS);
+  const [showModal, setShowModal] = useState(false);
+  const [fileName, setFileName]   = useState("quota_builder_v1.xlsx");
+  const [uploadDate, setUploadDate] = useState("Mar 22, 2024");
+  const uploadRef = useRef<HTMLInputElement>(null);
+
+  const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFileName(file.name);
+    setUploadDate("Just now");
+    e.target.value = "";
+  };
+
+  /* Group summary for the preview chips */
+  const groups = [...new Set(rows.map(r => r.group))];
+
   return (
-    <QuotaTable rows={rows} onAddRow={() => setRows(prev => [...prev, { type: "New Quota", value: "", indicator: "Min" }])} />
+    <>
+      {/* File summary card */}
+      <div className="border border-[#e5e7eb] rounded-xl overflow-hidden bg-white">
+        {/* Header: file info + actions */}
+        <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#f0f0f3]">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-[#f0ebff] flex items-center justify-center flex-shrink-0">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                <rect x="3" y="2" width="14" height="16" rx="2" stroke="#6100ff" strokeWidth="1.3"/>
+                <path d="M7 7h6M7 10h6M7 13h4" stroke="#6100ff" strokeWidth="1.3" strokeLinecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm leading-none mb-0.5">{fileName}</p>
+              <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
+                {rows.length} rows · Uploaded {uploadDate}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setShowModal(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#f0ebff] hover:bg-[#e5daff] text-[#6100ff] transition-colors">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5" stroke="currentColor" strokeWidth="1.3"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>
+              View
+            </button>
+            <button onClick={() => downloadCSV(rows, fileName.replace(/\.\w+$/, ".csv"))}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2v8M5 7l3 3 3-3M3 12h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              Download
+            </button>
+            <button onClick={() => uploadRef.current?.click()}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-dashed border-[#a78bfa] text-[#6100ff] hover:bg-[#f0ebff] transition-colors">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 10V2M5 5l3-3 3 3M3 12h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              Upload New
+            </button>
+            <input ref={uploadRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleUpload} />
+          </div>
+        </div>
+
+        {/* Group summary chips */}
+        <div className="px-4 py-3 flex flex-wrap gap-1.5">
+          {groups.map(g => {
+            const count = rows.filter(r => r.group === g).length;
+            return (
+              <span key={g}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f8f9fb] border border-[#e5e7eb] text-[11px] [font-family:'Inter',Helvetica] text-[#4b5563]">
+                {g}
+                <span className="text-[10px] font-semibold text-[#9ca3af]">{count}</span>
+              </span>
+            );
+          })}
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#f8f9fb] border border-[#e5e7eb] text-[11px] [font-family:'Inter',Helvetica] text-[#9ca3af]">
+            {rows.length} total rows
+          </span>
+        </div>
+      </div>
+
+      {showModal && <QuotaBuilderModal rows={rows} onClose={() => setShowModal(false)} />}
+    </>
   );
 };
 
