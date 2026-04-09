@@ -1,0 +1,126 @@
+Rebuild the entire **Scenario section** for the RFP detail page.
+
+Target page:
+`/rfp/RFP-2024-002`
+
+Goal:
+Make the Scenario area more operational, always-visible, and easier to complete. I could not reliably inspect the live page contents from the link, so apply these changes based on the current existing RFP detail structure and preserve the overall visual language already used in the app. :contentReference[oaicite:0]{index=0}
+
+### Core changes required
+
+#### 1) Rebuild Scenario section structure
+- Redesign the full Scenario section UI and interaction model.
+- Each scenario should feel like a self-contained work block/card.
+- A scenario should include:
+  - Scenario header
+  - Scenario-level actions
+  - Always-visible components area
+  - Scenario-level Send to Ops action
+
+#### 2) Components should NOT use “Add Components” button
+- Remove the **Add Components** button entirely.
+- All available components should be shown by default inside each scenario.
+- Components must stay visible at all times when the scenario is opened.
+- Use **accordion panels** for each component so users can collapse them after filling details.
+- Default behavior:
+  - Scenario opens with component list visible
+  - Each component is rendered as an accordion item
+  - Users can expand/collapse components individually
+- Keep it clean and structured, not overwhelming.
+
+#### 3) Component order update
+Change the order of component sections so that:
+
+1. Audience / Target Group  
+2. Incidence / Qualification  
+3. Methodology / Mode  
+4. LOI / Interview length  
+5. Geography  
+6. Quota Builder  
+7. Sample / Completes / Effort  
+8. Timeline  
+9. Feasibility / Ops-related info (if already part of flow)
+
+Important:
+- **Quota Builder must come below Geography**
+- Preserve existing data bindings where possible, only change UI order and layout
+
+#### 4) Send to Ops should be at Scenario level
+- Remove **Send to Ops** from RFQ version level for this flow.
+- Add **Send to Ops** button inside each scenario header/action area.
+- Each scenario should be sent independently.
+
+#### 5) Send to Ops interaction
+When user clicks **Send to Ops** on a scenario:
+- Open a modal / drawer / popover with a list of Ops team members
+- User can select which Ops team or Ops person to send that scenario to
+- Allow:
+  - single select if current system supports only one owner
+  - multi-select if current app already supports multiple assignees
+- Include:
+  - searchable list of ops users
+  - selected state
+  - confirm action button
+  - cancel action
+- After confirm:
+  - mark scenario as sent to ops
+  - show assigned ops user(s) in scenario header or metadata row
+  - preserve current app conventions for status badges / audit trail
+
+#### 6) Scenario header redesign
+Each scenario card/header should include:
+- Scenario name (e.g. S1, S2, etc.)
+- Current scenario status badge
+- Assigned ops info if already sent
+- Quick actions on the right:
+  - Send to Ops
+  - Expand/Collapse all components
+  - More menu if needed
+
+#### 7) UX behavior expectations
+- Keep forms easy to scan
+- Reduce extra clicks
+- Use accordion sections with good labels and completion states
+- Show summary indicators for collapsed components, such as:
+  - completed / incomplete
+  - key values preview
+- Make the layout polished and production-ready
+- Preserve responsiveness for laptop screens first, then tablet
+
+#### 8) Visual design direction
+- Match current ERP / RFP product styling
+- Clean enterprise UI
+- Strong spacing and hierarchy
+- Scenario cards should be clearly separated
+- Accordion headers should show:
+  - component title
+  - completion state
+  - short summary when collapsed
+- Keep the design minimal, not flashy
+
+#### 9) Data / implementation guidance
+- Reuse existing scenario and component data structures where possible
+- Do not break existing save/update behavior
+- Refactor the Scenario section component if needed into:
+  - `ScenarioSection`
+  - `ScenarioCard`
+  - `ScenarioHeader`
+  - `ScenarioComponentsAccordion`
+  - `SendToOpsModal`
+- Keep code modular and maintainable
+
+#### 10) Deliverables
+Implement:
+- updated Scenario section UI
+- removal of Add Components button
+- always-visible component accordion layout
+- new component ordering
+- scenario-level Send to Ops flow with ops user selection modal
+- proper states for sent / assigned / collapsed / completed
+
+Also:
+- ensure no broken spacing or overflow issues
+- maintain consistency with current app routing and page shell
+- avoid placeholder-only UI; wire it to existing mock/state structure wherever available
+
+Please make the change directly in the relevant RFP detail page and supporting components.

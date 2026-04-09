@@ -4,21 +4,53 @@ import { RFQOpsView } from "./RFQOpsView";
 
 /* ─── Types ─── */
 type VersionStatus = "Draft" | "Sent to Ops" | "Under Review" | "Changes Suggested" | "Finalized" | "Sent to Client";
-type ScenarioStatus = "Draft" | "Reviewed" | "Needs Changes";
+type ScenarioStatus = "Draft" | "Sent to Ops" | "Reviewed" | "Needs Changes";
 type Methodology = "CATI" | "CAPI" | "CAWI" | null;
-type ComponentType = "Scope" | "Configuration" | "Geography" | "Pricing" | "Quota Builder" | "Notes";
+type ComponentType = "Audience" | "Incidence" | "Methodology" | "LOI" | "Geography" | "Quota Builder" | "Sample" | "Timeline" | "Feasibility";
 
-interface QuotaRow   { type: string; value: string; indicator: "Min" | "Fixed" }
-interface RFQComp    { id: string; type: ComponentType }
-interface Scenario   {
-  id: string; name: string; status: ScenarioStatus;
-  quotas: QuotaRow[]; methodology: Methodology; components: RFQComp[];
+interface OpsUser { id: string; name: string; role: string; initials: string; color: string }
+interface ScenarioSection { expanded: boolean; summary: string }
+interface Scenario {
+  id: string; tag: string; name: string; status: ScenarioStatus;
+  methodology: Methodology;
   expanded: boolean;
+  sentToOps: boolean;
+  assignedOps: OpsUser[];
+  sections: Record<ComponentType, ScenarioSection>;
 }
 interface RFQVersion {
   id: string; name: string; status: VersionStatus;
   updatedAt: string; updatedBy: string; parent?: string;
 }
+
+/* ─── Ops team members ─── */
+const OPS_USERS: OpsUser[] = [
+  { id: "o1", name: "Priya Nair",   role: "Ops Lead",          initials: "PN", color: "#0d9488" },
+  { id: "o2", name: "Rahul Mehta",  role: "Field Coordinator", initials: "RM", color: "#6366f1" },
+  { id: "o3", name: "Sarah Chen",   role: "Ops Analyst",       initials: "SC", color: "#ec4899" },
+  { id: "o4", name: "David Kumar",  role: "Ops Manager",       initials: "DK", color: "#f59e0b" },
+];
+
+/* ─── Default section state factory ─── */
+const defaultSections = (): Record<ComponentType, ScenarioSection> => ({
+  "Audience":     { expanded: true,  summary: "" },
+  "Incidence":    { expanded: false, summary: "" },
+  "Methodology":  { expanded: false, summary: "" },
+  "LOI":          { expanded: false, summary: "" },
+  "Geography":    { expanded: false, summary: "" },
+  "Quota Builder":{ expanded: false, summary: "" },
+  "Sample":       { expanded: false, summary: "" },
+  "Timeline":     { expanded: false, summary: "" },
+  "Feasibility":  { expanded: false, summary: "" },
+});
+
+const seededSections = (data: Partial<Record<ComponentType, string>>): Record<ComponentType, ScenarioSection> => {
+  const base = defaultSections();
+  (Object.entries(data) as [ComponentType, string][]).forEach(([k, v]) => {
+    base[k] = { expanded: false, summary: v };
+  });
+  return base;
+};
 
 /* ─── Seed data ─── */
 const initVersions: RFQVersion[] = [
@@ -28,37 +60,49 @@ const initVersions: RFQVersion[] = [
 
 const initScenarios: Scenario[] = [
   {
-    id: "s1", name: "Scenario A — IT Decision Makers (Online)", status: "Reviewed",
-    quotas: [
-      { type: "Job Title — C-Suite / VP",        value: "30%",  indicator: "Min"   },
-      { type: "Job Title — Director / Manager",   value: "50%",  indicator: "Min"   },
-      { type: "Industry — Financial Services",     value: "100%", indicator: "Fixed" },
-      { type: "Region — North America",            value: "50%",  indicator: "Fixed" },
-    ],
-    methodology: "CAWI",
-    components: [
-      { id: "c1", type: "Scope" },
-      { id: "c2", type: "Configuration" },
-      { id: "c3", type: "Geography" },
-      { id: "c4", type: "Pricing" },
-    ],
-    expanded: true,
+    id: "s1", tag: "S1", name: "Scenario A — IT Decision Makers (Online)",
+    status: "Reviewed", methodology: "CAWI", expanded: true,
+    sentToOps: false, assignedOps: [],
+    sections: seededSections({
+      "Audience":    "IT Decision Makers · Enterprise 500+",
+      "Incidence":   "IR: ~15%",
+      "Methodology": "CAWI · B2B Panel",
+      "LOI":         "12–15 min",
+      "Geography":   "Japan (Tokyo, Osaka, Nagoya)",
+      "Quota Builder":"22 rows uploaded",
+      "Sample":      "n = 600 completes",
+      "Timeline":    "21 business days",
+    }),
   },
   {
-    id: "s2", name: "Scenario B — Finance Module Users (CATI Boost)", status: "Needs Changes",
-    quotas: [
-      { type: "Department — Finance / Accounting",  value: "60%", indicator: "Fixed" },
-      { type: "Department — Operations / IT",        value: "40%", indicator: "Fixed" },
-    ],
-    methodology: "CATI",
-    components: [
-      { id: "c7", type: "Scope" },
-      { id: "c8", type: "Configuration" },
-      { id: "c9", type: "Geography" },
-    ],
-    expanded: false,
+    id: "s2", tag: "S2", name: "Scenario B — Finance Module Users (CATI Boost)",
+    status: "Draft", methodology: "CATI", expanded: false,
+    sentToOps: false, assignedOps: [],
+    sections: seededSections({
+      "Audience":    "Finance Module Users · Mid-market",
+      "Methodology": "CATI · Telephone",
+      "Geography":   "North America (US 70%, CA 30%)",
+      "Sample":      "n = 200 completes",
+    }),
   },
 ];
+
+/* ─── Ordered component list ─── */
+const ALL_COMP_TYPES: ComponentType[] = [
+  "Audience","Incidence","Methodology","LOI","Geography","Quota Builder","Sample","Timeline","Feasibility",
+];
+
+const compMeta: Record<ComponentType, { icon: string; label: string; placeholder: string }> = {
+  "Audience":     { icon: "👥", label: "AUDIENCE & TARGET GROUP",    placeholder: "Define target respondents" },
+  "Incidence":    { icon: "🎯", label: "INCIDENCE & QUALIFICATION",  placeholder: "Set IR% and screening" },
+  "Methodology":  { icon: "📋", label: "METHODOLOGY & MODE",         placeholder: "Select research method" },
+  "LOI":          { icon: "⏱️", label: "LOI & INTERVIEW LENGTH",     placeholder: "Set interview duration" },
+  "Geography":    { icon: "🌍", label: "GEOGRAPHY",                  placeholder: "Define markets" },
+  "Quota Builder":{ icon: "📊", label: "QUOTA BUILDER",              placeholder: "Upload quota grid" },
+  "Sample":       { icon: "🔢", label: "SAMPLE & COMPLETES",         placeholder: "Set target N-size" },
+  "Timeline":     { icon: "📅", label: "TIMELINE",                   placeholder: "Set fieldwork dates" },
+  "Feasibility":  { icon: "✅", label: "FEASIBILITY",                placeholder: "Ops feasibility notes" },
+};
 
 /* ─── Color maps ─── */
 const versionColors: Record<VersionStatus, { bg: string; text: string; dot: string }> = {
@@ -69,24 +113,12 @@ const versionColors: Record<VersionStatus, { bg: string; text: string; dot: stri
   "Finalized":         { bg: "#dcfce7", text: "#166534", dot: "#22c55e" },
   "Sent to Client":    { bg: "#f0fdf4", text: "#14532d", dot: "#16a34a" },
 };
-const scenarioColors: Record<ScenarioStatus, { bg: string; text: string }> = {
-  "Draft":         { bg: "#f1f2f5", text: "#4b5563" },
-  "Reviewed":      { bg: "#dcfce7", text: "#166534" },
-  "Needs Changes": { bg: "#fef3c7", text: "#92400e" },
+const scenarioStatusColors: Record<ScenarioStatus, { bg: string; text: string; dot: string }> = {
+  "Draft":       { bg: "#f1f2f5", text: "#4b5563",  dot: "#9ca3af" },
+  "Sent to Ops": { bg: "#dbeafe", text: "#1e40af",  dot: "#3b82f6" },
+  "Reviewed":    { bg: "#dcfce7", text: "#166534",  dot: "#22c55e" },
+  "Needs Changes":{ bg: "#fef3c7", text: "#92400e", dot: "#f59e0b" },
 };
-const compIcons: Record<ComponentType, string> = {
-  "Scope": "🎯", "Configuration": "⚙️", "Geography": "🌍",
-  "Pricing": "💰", "Quota Builder": "📊", "Notes": "📝",
-};
-const compLabel: Record<ComponentType, string> = {
-  "Scope": "SCOPE",
-  "Configuration": "CONFIGURATION",
-  "Geography": "GEOGRAPHY & SAMPLE",
-  "Pricing": "PRICING",
-  "Quota Builder": "QUOTA BUILDER",
-  "Notes": "NOTES",
-};
-const ALL_COMP_TYPES: ComponentType[] = ["Scope","Configuration","Geography","Pricing","Quota Builder","Notes"];
 
 /* ─── Tiny UI helpers ─── */
 const VersionBadge = ({ status }: { status: VersionStatus }) => {
@@ -99,251 +131,135 @@ const VersionBadge = ({ status }: { status: VersionStatus }) => {
     </span>
   );
 };
-const Chip = ({ label, bg, text }: { label: string; bg: string; text: string }) => (
-  <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium [font-family:'Inter',Helvetica]"
-    style={{ backgroundColor: bg, color: text }}>{label}</span>
-);
+const ScenarioBadge = ({ status }: { status: ScenarioStatus }) => {
+  const c = scenarioStatusColors[status];
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium [font-family:'Inter',Helvetica]"
+      style={{ backgroundColor: c.bg, color: c.text }}>
+      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: c.dot }} />
+      {status}
+    </span>
+  );
+};
 const FieldLabel = ({ children }: { children: ReactNode }) => (
   <p className="[font-family:'Inter',Helvetica] text-xs font-medium text-[#111] mb-1.5">{children}</p>
 );
-const inputCls = "w-full px-3 py-2 border border-[#dcdfe6] rounded-lg text-sm [font-family:'Inter',Helvetica] text-[#111] focus:outline-none focus:border-[#6100ff] bg-white placeholder-[#bfc4cc]";
+const inputCls  = "w-full px-3 py-2 border border-[#dcdfe6] rounded-lg text-sm [font-family:'Inter',Helvetica] text-[#111] focus:outline-none focus:border-[#6100ff] bg-white placeholder-[#bfc4cc]";
 const textareaCls = `${inputCls} resize-y min-h-[72px]`;
 
-/* ─── Methodology selector ─── */
-const MethodologySelector = ({ value, onChange }: { value: Methodology; onChange: (m: Methodology) => void }) => (
-  <div className="flex gap-2">
-    {(["CATI","CAPI","CAWI"] as const).map((m) => (
-      <button key={m} onClick={() => onChange(value === m ? null : m)}
-        className={`px-5 py-2 rounded-lg text-xs font-semibold [font-family:'Inter',Helvetica] border transition-colors ${
-          value === m
-            ? "bg-[#6100ff] text-white border-[#6100ff]"
-            : "bg-white text-[#6b7280] border-[#dcdfe6] hover:border-[#6100ff] hover:text-[#6100ff]"
-        }`}>{m}</button>
-    ))}
-  </div>
-);
-
-/* ─── View-changes types & seed data ─── */
+/* ─── View-changes types & seed (uses string for component to not break with new types) ─── */
 type ChangeDecision = "pending" | "accepted" | "rejected";
 interface SuggestedChange {
-  id: string;
-  component: ComponentType;
-  field: string;
-  before: string;
-  after: string;
-  opsNote?: string;
-  decision: ChangeDecision;
+  id: string; component: string; field: string;
+  before: string; after: string; opsNote?: string; decision: ChangeDecision;
 }
-
+const OLD_COMP_ICONS: Record<string, string> = {
+  "Scope":"🎯","Configuration":"⚙️","Geography":"🌍","Pricing":"💰","Quota Builder":"📊","Notes":"📝",
+};
+const OLD_COMP_LABELS: Record<string, string> = {
+  "Scope":"SCOPE","Configuration":"CONFIGURATION","Geography":"GEOGRAPHY & SAMPLE","Pricing":"PRICING","Quota Builder":"QUOTA BUILDER","Notes":"NOTES",
+};
 const INIT_CHANGES: SuggestedChange[] = [
-  {
-    id: "ch1", component: "Geography", field: "Respondents (N)",
-    before: "800", after: "720",
-    opsNote: "Japan panel capacity is ~40 completes max in 3 weeks. Reducing APAC to maintain feasibility.",
-    decision: "pending",
-  },
-  {
-    id: "ch2", component: "Geography", field: "Country / Market",
-    before: "North America · EMEA (UK, DE, FR) · APAC (AU, SG, Japan)",
-    after: "North America · EMEA (UK, DE, FR) · APAC (AU, SG, South Korea)",
-    opsNote: "Replacing Japan with South Korea — stronger panel depth for IT decision-makers.",
-    decision: "pending",
-  },
-  {
-    id: "ch3", component: "Pricing", field: "CPI ($ / resp)",
-    before: "$48", after: "$52",
-    opsNote: "Updated panel costs for APAC region. EMEA CPI unchanged.",
-    decision: "pending",
-  },
-  {
-    id: "ch4", component: "Pricing", field: "LOI Max (min)",
-    before: "15 min", after: "18 min",
-    opsNote: "Client added 3 additional questions in latest survey draft. LOI re-estimated.",
-    decision: "pending",
-  },
-  {
-    id: "ch5", component: "Configuration", field: "Question Language(s)",
-    before: "English · German · French",
-    after: "English · German · French · Korean",
-    opsNote: "Korean required for South Korea fieldwork. Translation scope to be confirmed with client.",
-    decision: "pending",
-  },
-  {
-    id: "ch6", component: "Scope", field: "Timeline",
-    before: "18 – 22 business days", after: "22 – 28 business days",
-    opsNote: "Extended to accommodate translation turnaround and Korean panel pre-screening.",
-    decision: "pending",
-  },
+  { id:"ch1", component:"Geography",   field:"Respondents (N)",        before:"800", after:"720", opsNote:"Japan panel capacity is ~40 completes max in 3 weeks. Reducing APAC to maintain feasibility.", decision:"pending" },
+  { id:"ch2", component:"Geography",   field:"Country / Market",       before:"North America · EMEA (UK, DE, FR) · APAC (AU, SG, Japan)", after:"North America · EMEA (UK, DE, FR) · APAC (AU, SG, South Korea)", opsNote:"Replacing Japan with South Korea — stronger panel depth for IT decision-makers.", decision:"pending" },
+  { id:"ch3", component:"Pricing",     field:"CPI ($ / resp)",         before:"$48", after:"$52", opsNote:"Updated panel costs for APAC region. EMEA CPI unchanged.", decision:"pending" },
+  { id:"ch4", component:"Pricing",     field:"LOI Max (min)",          before:"15 min", after:"18 min", opsNote:"Client added 3 additional questions in latest survey draft. LOI re-estimated.", decision:"pending" },
+  { id:"ch5", component:"Configuration",field:"Question Language(s)",  before:"English · German · French", after:"English · German · French · Korean", opsNote:"Korean required for South Korea fieldwork. Translation scope to be confirmed with client.", decision:"pending" },
+  { id:"ch6", component:"Scope",       field:"Timeline",               before:"18 – 22 business days", after:"22 – 28 business days", opsNote:"Extended to accommodate translation turnaround and Korean panel pre-screening.", decision:"pending" },
 ];
 
 /* ─── View Changes Modal ─── */
-const ViewChangesModal = ({
-  onClose, onCreateVersion,
-}: {
-  onClose: () => void;
-  onCreateVersion: () => void;
-}) => {
+const ViewChangesModal = ({ onClose, onCreateVersion }: { onClose: () => void; onCreateVersion: () => void }) => {
   const [changes, setChanges] = useState<SuggestedChange[]>(INIT_CHANGES);
-
   const decide = (id: string, d: ChangeDecision) =>
     setChanges(prev => prev.map(c => c.id === id ? { ...c, decision: d } : c));
-
   const acceptAll = () =>
     setChanges(prev => prev.map(c => c.decision === "pending" ? { ...c, decision: "accepted" } : c));
-
   const pending  = changes.filter(c => c.decision === "pending").length;
   const accepted = changes.filter(c => c.decision === "accepted").length;
   const rejected = changes.filter(c => c.decision === "rejected").length;
-
-  /* Group by component */
   const grouped: Record<string, SuggestedChange[]> = {};
-  changes.forEach(c => {
-    if (!grouped[c.component]) grouped[c.component] = [];
-    grouped[c.component].push(c);
-  });
-
+  changes.forEach(c => { if (!grouped[c.component]) grouped[c.component] = []; grouped[c.component].push(c); });
   const decisionBadge: Record<ChangeDecision, { label: string; cls: string; icon: ReactNode }> = {
-    accepted: {
-      label: "Accepted",
-      cls: "bg-[#dcfce7] text-[#166534]",
-      icon: <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#166534" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>,
-    },
-    rejected: {
-      label: "Rejected",
-      cls: "bg-[#fee2e2] text-[#991b1b]",
-      icon: <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 2l8 8M10 2L2 10" stroke="#991b1b" strokeWidth="1.5" strokeLinecap="round"/></svg>,
-    },
-    pending: { label: "", cls: "", icon: null },
+    accepted: { label:"Accepted", cls:"bg-[#dcfce7] text-[#166534]", icon:<svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#166534" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg> },
+    rejected: { label:"Rejected", cls:"bg-[#fee2e2] text-[#991b1b]", icon:<svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 2l8 8M10 2L2 10" stroke="#991b1b" strokeWidth="1.5" strokeLinecap="round"/></svg> },
+    pending:  { label:"", cls:"", icon:null },
   };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-2xl w-[680px] max-h-[88vh] flex flex-col overflow-hidden"
-        onClick={e => e.stopPropagation()}>
-
-        {/* Modal header */}
+      <div className="bg-white rounded-2xl shadow-2xl w-[680px] max-h-[88vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
         <div className="px-6 py-4 border-b border-[#e5e7eb] flex-shrink-0">
           <div className="flex items-start justify-between">
             <div>
-              <p className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm mb-0.5">
-                Suggested Changes by Ops
-              </p>
+              <p className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm mb-0.5">Suggested Changes by Ops</p>
               <div className="flex items-center gap-2 text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica]">
-                <span>Priya Nair — Mar 19, 2024</span>
-                <span>·</span>
-                <span>{changes.length} changes</span>
+                <span>Priya Nair — Mar 19, 2024</span><span>·</span><span>{changes.length} changes</span>
                 {pending > 0  && <><span>·</span><span className="text-[#92400e] font-semibold">{pending} pending</span></>}
                 {accepted > 0 && <><span>·</span><span className="text-[#166534] font-semibold">{accepted} accepted</span></>}
                 {rejected > 0 && <><span>·</span><span className="text-[#991b1b] font-semibold">{rejected} rejected</span></>}
               </div>
             </div>
-            <button onClick={onClose}
-              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[#f0f0f3] text-[#9ca3af] hover:text-[#111] transition-colors">
+            <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[#f0f0f3] text-[#9ca3af] hover:text-[#111] transition-colors">
               <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
             </button>
           </div>
           <div className="mt-3 flex items-center gap-1.5 p-2.5 bg-[#fffbeb] border border-[#fcd34d] rounded-lg">
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="flex-shrink-0">
-              <circle cx="8" cy="8" r="7" stroke="#f59e0b" strokeWidth="1.3"/>
-              <path d="M8 5v3.5M8 11h.01" stroke="#f59e0b" strokeWidth="1.3" strokeLinecap="round"/>
-            </svg>
-            <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#92400e]">
-              Review each change and accept or reject it. Accepted changes will be applied when you create a new version.
-            </p>
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="flex-shrink-0"><circle cx="8" cy="8" r="7" stroke="#f59e0b" strokeWidth="1.3"/><path d="M8 5v3.5M8 11h.01" stroke="#f59e0b" strokeWidth="1.3" strokeLinecap="round"/></svg>
+            <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#92400e]">Review each change and accept or reject it. Accepted changes will be applied when you create a new version.</p>
           </div>
         </div>
-
-        {/* Changes list */}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
           {Object.entries(grouped).map(([compType, compChanges]) => (
             <div key={compType}>
-              {/* Component group header */}
               <div className="flex items-center gap-2 mb-3">
-                <span className="text-sm">{compIcons[compType as ComponentType]}</span>
-                <span className="[font-family:'Inter',Helvetica] font-bold text-[10px] tracking-widest uppercase text-[#6b7280]">
-                  {compLabel[compType as ComponentType]}
-                </span>
+                <span className="text-sm">{OLD_COMP_ICONS[compType] ?? "📌"}</span>
+                <span className="[font-family:'Inter',Helvetica] font-bold text-[10px] tracking-widest uppercase text-[#6b7280]">{OLD_COMP_LABELS[compType] ?? compType}</span>
               </div>
-
-              <div className="space-y-3 pl-0">
+              <div className="space-y-3">
                 {compChanges.map(c => (
-                  <div key={c.id}
-                    className={`rounded-xl border overflow-hidden transition-colors ${
-                      c.decision === "accepted" ? "border-[#bbf7d0] bg-[#f0fdf4]"
-                      : c.decision === "rejected" ? "border-[#fecaca] bg-[#fef2f2]"
-                      : "border-[#e5e7eb] bg-white"
-                    }`}>
-                    {/* Field label + decision badge */}
+                  <div key={c.id} className={`rounded-xl border overflow-hidden transition-colors ${c.decision==="accepted"?"border-[#bbf7d0] bg-[#f0fdf4]":c.decision==="rejected"?"border-[#fecaca] bg-[#fef2f2]":"border-[#e5e7eb] bg-white"}`}>
                     <div className="flex items-center justify-between px-4 py-2.5 border-b border-inherit">
-                      <span className="[font-family:'Inter',Helvetica] font-semibold text-xs text-[#111]">
-                        {c.field}
-                      </span>
+                      <span className="[font-family:'Inter',Helvetica] font-semibold text-xs text-[#111]">{c.field}</span>
                       {c.decision !== "pending" && (
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold [font-family:'Inter',Helvetica] ${decisionBadge[c.decision].cls}`}>
-                          {decisionBadge[c.decision].icon}
-                          {decisionBadge[c.decision].label}
+                          {decisionBadge[c.decision].icon}{decisionBadge[c.decision].label}
                         </span>
                       )}
                     </div>
-
-                    {/* Before → After diff */}
                     <div className="px-4 py-3 grid grid-cols-[1fr_28px_1fr] gap-2 items-start">
-                      {/* Before */}
                       <div className="rounded-lg bg-[#fff1f2] border border-[#fecaca] px-3 py-2">
                         <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#f87171] uppercase tracking-wider mb-1">Before</p>
                         <p className="[font-family:'Inter',Helvetica] text-xs text-[#7f1d1d] line-through leading-snug">{c.before}</p>
                       </div>
-                      {/* Arrow */}
                       <div className="flex items-center justify-center mt-4">
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                          <path d="M3 8h10M9 5l4 3-4 3" stroke="#9ca3af" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 5l4 3-4 3" stroke="#9ca3af" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
                       </div>
-                      {/* After */}
                       <div className="rounded-lg bg-[#f0fdf4] border border-[#bbf7d0] px-3 py-2">
                         <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#4ade80] uppercase tracking-wider mb-1">After</p>
                         <p className="[font-family:'Inter',Helvetica] text-xs text-[#14532d] font-medium leading-snug">{c.after}</p>
                       </div>
                     </div>
-
-                    {/* Ops note */}
                     {c.opsNote && (
                       <div className="px-4 pb-3">
                         <div className="flex items-start gap-1.5 px-3 py-2 bg-[#f8f9fb] rounded-lg border border-[#e5e7eb]">
-                          <svg width="11" height="11" viewBox="0 0 14 14" fill="none" className="mt-0.5 flex-shrink-0">
-                            <circle cx="7" cy="7" r="6" stroke="#9ca3af" strokeWidth="1.2"/>
-                            <path d="M7 6v3.5M7 4.5h.01" stroke="#9ca3af" strokeWidth="1.2" strokeLinecap="round"/>
-                          </svg>
-                          <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#4b5563] leading-snug italic">
-                            {c.opsNote}
-                          </p>
+                          <svg width="11" height="11" viewBox="0 0 14 14" fill="none" className="mt-0.5 flex-shrink-0"><circle cx="7" cy="7" r="6" stroke="#9ca3af" strokeWidth="1.2"/><path d="M7 6v3.5M7 4.5h.01" stroke="#9ca3af" strokeWidth="1.2" strokeLinecap="round"/></svg>
+                          <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#4b5563] leading-snug italic">{c.opsNote}</p>
                         </div>
                       </div>
                     )}
-
-                    {/* Accept / Reject buttons — pending only */}
                     {c.decision === "pending" && (
                       <div className="px-4 pb-3 flex items-center gap-2 justify-end">
-                        <button onClick={() => decide(c.id, "rejected")}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#fca5a5] text-[#dc2626] hover:bg-[#fef2f2] transition-colors">
-                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 2l8 8M10 2L2 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
-                          Reject
+                        <button onClick={() => decide(c.id, "rejected")} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#fca5a5] text-[#dc2626] hover:bg-[#fef2f2] transition-colors">
+                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 2l8 8M10 2L2 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>Reject
                         </button>
-                        <button onClick={() => decide(c.id, "accepted")}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-[#dcfce7] border border-[#86efac] text-[#15803d] hover:bg-[#bbf7d0] transition-colors">
-                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                          Accept
+                        <button onClick={() => decide(c.id, "accepted")} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-[#dcfce7] border border-[#86efac] text-[#15803d] hover:bg-[#bbf7d0] transition-colors">
+                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>Accept
                         </button>
                       </div>
                     )}
-
-                    {/* Undo link for decided changes */}
                     {c.decision !== "pending" && (
                       <div className="px-4 pb-2.5 flex justify-end">
-                        <button onClick={() => decide(c.id, "pending")}
-                          className="text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica] hover:text-[#6b7280] hover:underline transition-colors">
-                          Undo
-                        </button>
+                        <button onClick={() => decide(c.id, "pending")} className="text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica] hover:text-[#6b7280] hover:underline transition-colors">Undo</button>
                       </div>
                     )}
                   </div>
@@ -352,30 +268,19 @@ const ViewChangesModal = ({
             </div>
           ))}
         </div>
-
-        {/* Modal footer */}
         <div className="px-6 py-4 border-t border-[#e5e7eb] flex-shrink-0 flex items-center justify-between bg-[#fafbfc]">
           <div className="flex items-center gap-3 text-[11px] [font-family:'Inter',Helvetica] text-[#9ca3af]">
             {pending > 0
               ? <span><strong className="text-[#111]">{pending}</strong> change{pending !== 1 ? "s" : ""} still pending</span>
-              : <span className="text-[#166534] font-medium flex items-center gap-1">
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#166534" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  All changes reviewed
-                </span>
-            }
+              : <span className="text-[#166534] font-medium flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#166534" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>All changes reviewed</span>}
           </div>
           <div className="flex items-center gap-2">
             {pending > 0 && (
-              <button onClick={acceptAll}
-                className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
-                Accept All Remaining
-              </button>
+              <button onClick={acceptAll} className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">Accept All Remaining</button>
             )}
-            <button
-              onClick={() => { acceptAll(); onClose(); onCreateVersion(); }}
+            <button onClick={() => { acceptAll(); onClose(); onCreateVersion(); }}
               className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors whitespace-nowrap">
-              Create New Version
-              <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              Create New Version<svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
             </button>
           </div>
         </div>
@@ -384,93 +289,76 @@ const ViewChangesModal = ({
   );
 };
 
-/* ─── Quota builder data (from screenshot) ─── */
+/* ─── Quota builder ─── */
 interface QuotaBuilderRow { group: string; category: string; split: string; feasible: number; cpi: number }
 const QUOTA_BUILDER_ROWS: QuotaBuilderRow[] = [
-  { group: "Geography",        category: "South",                          split: "Min.10", feasible: 50,  cpi: 10  },
-  { group: "Geography",        category: "West",                           split: "Min.10", feasible: 50,  cpi: 15  },
-  { group: "Geography",        category: "Midwest",                        split: "Min.10", feasible: 50,  cpi: 20  },
-  { group: "Geography",        category: "Northeast",                      split: "Max.10", feasible: 50,  cpi: 25  },
-  { group: "Gender",           category: "Female",                         split: "Min.10", feasible: 100, cpi: 30  },
-  { group: "Gender",           category: "Male",                           split: "Min.10", feasible: 100, cpi: 35  },
-  { group: "Age",              category: "Gen Z (18–28)",                  split: "Min.10", feasible: 40,  cpi: 40  },
-  { group: "Age",              category: "Millennials (29–44)",            split: "Min.10", feasible: 60,  cpi: 45  },
-  { group: "Age",              category: "Gen X (45–60)",                  split: "Min.10", feasible: 20,  cpi: 50  },
-  { group: "Age",              category: "Boomers (65+)",                  split: "Min.10", feasible: 80,  cpi: 55  },
-  { group: "Household Income", category: "$100k – $200k",                  split: "Min.20", feasible: 80,  cpi: 60  },
-  { group: "Household Income", category: "$200k+",                         split: "Min.20", feasible: 120, cpi: 65  },
-  { group: "Company Size",     category: "SMB (50–499 FTEs)",              split: "Max.10", feasible: 50,  cpi: 70  },
-  { group: "Company Size",     category: "Mid-Market (499–999 FTEs)",      split: "Max.10", feasible: 50,  cpi: 75  },
-  { group: "Company Size",     category: "Enterprise (5,000+ FTEs)",       split: "Max.10", feasible: 100, cpi: 80  },
-  { group: "Industries",       category: "Industrial & Manufacturing",      split: "Min.10", feasible: 10,  cpi: 85  },
-  { group: "Industries",       category: "Logistics & Warehousing",        split: "Min.10", feasible: 20,  cpi: 90  },
-  { group: "Industries",       category: "Commercial & Retail",            split: "Min.10", feasible: 20,  cpi: 95  },
-  { group: "Industries",       category: "Agricultural",                   split: "Min.10", feasible: 50,  cpi: 100 },
-  { group: "Industries",       category: "Sports & Leisure (non-pro)",     split: "Min.10", feasible: 50,  cpi: 105 },
-  { group: "Industries",       category: "Public Sector (local authority)", split: "Min.10", feasible: 30,  cpi: 110 },
-  { group: "Industries",       category: "Other infrastructure industries", split: "Min.10", feasible: 20,  cpi: 115 },
+  { group:"Geography", category:"South",               split:"Min.10", feasible:50,  cpi:10 },
+  { group:"Geography", category:"West",                split:"Min.10", feasible:50,  cpi:15 },
+  { group:"Geography", category:"Midwest",             split:"Min.10", feasible:50,  cpi:20 },
+  { group:"Geography", category:"Northeast",           split:"Max.10", feasible:50,  cpi:25 },
+  { group:"Gender",    category:"Female",              split:"Min.10", feasible:100, cpi:30 },
+  { group:"Gender",    category:"Male",                split:"Min.10", feasible:100, cpi:35 },
+  { group:"Age",       category:"Gen Z (18–28)",       split:"Min.10", feasible:40,  cpi:40 },
+  { group:"Age",       category:"Millennials (29–44)", split:"Min.10", feasible:60,  cpi:45 },
+  { group:"Age",       category:"Gen X (45–60)",       split:"Min.10", feasible:20,  cpi:50 },
+  { group:"Age",       category:"Boomers (65+)",       split:"Min.10", feasible:80,  cpi:55 },
+  { group:"Household Income", category:"$100k–$200k",  split:"Min.20", feasible:80,  cpi:60 },
+  { group:"Household Income", category:"$200k+",       split:"Min.20", feasible:120, cpi:65 },
+  { group:"Company Size", category:"SMB (50–499)",     split:"Max.10", feasible:50,  cpi:70 },
+  { group:"Company Size", category:"Mid-Market (499–999)", split:"Max.10", feasible:50, cpi:75 },
+  { group:"Company Size", category:"Enterprise (5000+)", split:"Max.10", feasible:100, cpi:80 },
+  { group:"Industries", category:"Manufacturing",      split:"Min.10", feasible:10,  cpi:85 },
+  { group:"Industries", category:"Logistics",          split:"Min.10", feasible:20,  cpi:90 },
+  { group:"Industries", category:"Commercial & Retail",split:"Min.10", feasible:20,  cpi:95 },
+  { group:"Industries", category:"Agricultural",       split:"Min.10", feasible:50,  cpi:100 },
+  { group:"Industries", category:"Sports & Leisure",   split:"Min.10", feasible:50,  cpi:105 },
+  { group:"Industries", category:"Public Sector",      split:"Min.10", feasible:30,  cpi:110 },
+  { group:"Industries", category:"Other industries",   split:"Min.10", feasible:20,  cpi:115 },
 ];
 
 const downloadCSV = (rows: QuotaBuilderRow[], filename: string) => {
   const header = ["Group","Category","Sample / % Split","Feasible","CPI"].join(",");
-  const body = rows.map(r => [r.group, `"${r.category}"`, r.split, r.feasible, r.cpi].join(",")).join("\n");
-  const blob = new Blob([header + "\n" + body], { type: "text/csv;charset=utf-8;" });
+  const body = rows.map(r => [r.group,`"${r.category}"`,r.split,r.feasible,r.cpi].join(",")).join("\n");
+  const blob = new Blob([header+"\n"+body], { type:"text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url; a.download = filename; a.click();
   URL.revokeObjectURL(url);
 };
 
-/* ─── Quota builder modal ─── */
 const QuotaBuilderModal = ({ rows, onClose }: { rows: QuotaBuilderRow[]; onClose: () => void }) => (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
-    <div className="bg-white rounded-2xl shadow-2xl w-[680px] max-h-[80vh] flex flex-col overflow-hidden"
-      onClick={e => e.stopPropagation()}>
-      {/* Modal header */}
+    <div className="bg-white rounded-2xl shadow-2xl w-[680px] max-h-[80vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between px-5 py-4 border-b border-[#e5e7eb] flex-shrink-0">
         <div>
           <p className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm">Quota Builder</p>
-          <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-0.5">
-            quota_builder_v1.xlsx · {rows.length} rows
-          </p>
+          <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-0.5">quota_builder_v1.xlsx · {rows.length} rows</p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => downloadCSV(rows, "quota_builder_v1.csv")}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2v8M5 7l3 3 3-3M3 12h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            Download CSV
+          <button onClick={() => downloadCSV(rows, "quota_builder_v1.csv")} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2v8M5 7l3 3 3-3M3 12h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>Download CSV
           </button>
-          <button onClick={onClose}
-            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[#f0f0f3] text-[#9ca3af] hover:text-[#111] transition-colors">
+          <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[#f0f0f3] text-[#9ca3af] hover:text-[#111] transition-colors">
             <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
           </button>
         </div>
       </div>
-      {/* Table */}
       <div className="overflow-y-auto flex-1">
         <table className="w-full text-xs [font-family:'Inter',Helvetica]">
-          <thead className="sticky top-0">
-            <tr className="bg-[#f8f9fb] border-b border-[#e5e7eb]">
-              {["Group","Category","Sample / % Split","Feasible","CPI"].map(h => (
-                <th key={h} className="text-left px-4 py-2.5 text-[#9ca3af] font-semibold uppercase tracking-wide text-[10px] whitespace-nowrap">{h}</th>
-              ))}
-            </tr>
-          </thead>
+          <thead className="sticky top-0"><tr className="bg-[#f8f9fb] border-b border-[#e5e7eb]">
+            {["Group","Category","Sample / % Split","Feasible","CPI"].map(h => (
+              <th key={h} className="text-left px-4 py-2.5 text-[#9ca3af] font-semibold uppercase tracking-wide text-[10px] whitespace-nowrap">{h}</th>
+            ))}
+          </tr></thead>
           <tbody className="divide-y divide-[#f0f0f3]">
             {rows.map((r, i) => {
-              const prevGroup = i > 0 ? rows[i - 1].group : null;
-              const isNewGroup = r.group !== prevGroup;
+              const prev = i > 0 ? rows[i-1].group : null;
+              const ng = r.group !== prev;
               return (
-                <tr key={i} className={`hover:bg-[#fafbfc] ${isNewGroup && i > 0 ? "border-t-2 border-[#e5e7eb]" : ""}`}>
-                  <td className="px-4 py-2.5 font-semibold text-[#111]">
-                    {isNewGroup ? r.group : <span className="text-transparent select-none">—</span>}
-                  </td>
+                <tr key={i} className={`hover:bg-[#fafbfc] ${ng && i > 0 ? "border-t-2 border-[#e5e7eb]" : ""}`}>
+                  <td className="px-4 py-2.5 font-semibold text-[#111]">{ng ? r.group : <span className="text-transparent select-none">—</span>}</td>
                   <td className="px-4 py-2.5 text-[#374151]">{r.category}</td>
-                  <td className="px-4 py-2.5">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${
-                      r.split.startsWith("Min") ? "bg-[#dbeafe] text-[#1e40af]" : "bg-[#fef3c7] text-[#92400e]"
-                    }`}>{r.split}</span>
-                  </td>
+                  <td className="px-4 py-2.5"><span className={`px-2 py-0.5 rounded text-[10px] font-medium ${r.split.startsWith("Min")?"bg-[#dbeafe] text-[#1e40af]":"bg-[#fef3c7] text-[#92400e]"}`}>{r.split}</span></td>
                   <td className="px-4 py-2.5 text-[#374151] font-medium">{r.feasible}</td>
                   <td className="px-4 py-2.5 text-[#374151]">${r.cpi}</td>
                 </tr>
@@ -483,94 +371,166 @@ const QuotaBuilderModal = ({ rows, onClose }: { rows: QuotaBuilderRow[]; onClose
   </div>
 );
 
-/* ─── Per-type component field bodies ─── */
-const ScopeFields = () => (
-  <div className="space-y-4">
-    <div>
-      <FieldLabel>Objective</FieldLabel>
-      <textarea className={textareaCls} placeholder="What is the research objective for this component?" />
-    </div>
-    <div className="grid grid-cols-2 gap-4">
+/* ─── Section field bodies ─── */
+const AudienceSection = ({ onChange }: { onChange: (s: string) => void }) => {
+  const [target, setTarget]     = useState("");
+  const [objective, setObj]     = useState("");
+  const [gender, setGender]     = useState<string[]>([]);
+  const [ageFrom, setAgeFrom]   = useState("");
+  const [ageTo, setAgeTo]       = useState("");
+  const update = (t: string) => { setTarget(t); onChange(t || "—"); };
+  const toggleGender = (g: string) => setGender(prev => prev.includes(g) ? prev.filter(x=>x!==g) : [...prev, g]);
+  return (
+    <div className="space-y-4">
       <div>
-        <FieldLabel>Target Audience</FieldLabel>
-        <input type="text" className={inputCls} placeholder="e.g. Male 35–54, college educated" />
+        <FieldLabel>Target Audience *</FieldLabel>
+        <input type="text" className={inputCls} placeholder="e.g. IT Decision Makers, Enterprise 500+ employees" value={target} onChange={e => update(e.target.value)} />
       </div>
       <div>
-        <FieldLabel>Estimated Start Date</FieldLabel>
-        <input type="date" className={inputCls} placeholder="dd/mm/yyyy" />
+        <FieldLabel>Research Objective</FieldLabel>
+        <textarea className={textareaCls} placeholder="What is the key research goal for this scenario?" value={objective} onChange={e => setObj(e.target.value)} />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <FieldLabel>Age Range</FieldLabel>
+          <div className="flex items-center gap-2">
+            <input type="number" className={inputCls} placeholder="From" value={ageFrom} onChange={e => setAgeFrom(e.target.value)} />
+            <span className="text-[#9ca3af] text-sm flex-shrink-0">–</span>
+            <input type="number" className={inputCls} placeholder="To" value={ageTo} onChange={e => setAgeTo(e.target.value)} />
+          </div>
+        </div>
+        <div>
+          <FieldLabel>Gender</FieldLabel>
+          <div className="flex gap-2">
+            {["All","Male","Female","Non-binary"].map(g => (
+              <button key={g} onClick={() => toggleGender(g)}
+                className={`px-2.5 py-1.5 rounded-lg border text-xs [font-family:'Inter',Helvetica] font-medium transition-colors ${gender.includes(g)?"bg-[#f0ebff] border-[#c4b5fd] text-[#6100ff]":"bg-white border-[#dcdfe6] text-[#6b7280] hover:border-[#6100ff]"}`}>
+                {g}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
-    <div>
-      <div className="flex items-center gap-1.5 mb-1.5">
-        <FieldLabel>Eligibility Criteria</FieldLabel>
-        <button className="text-[#9ca3af] hover:text-[#6100ff] transition-colors" title="Eligibility details">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.2"/><path d="M8 7v4M8 5.5h.01" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-        </button>
+  );
+};
+
+const IncidenceSection = ({ onChange }: { onChange: (s: string) => void }) => {
+  const [ir, setIr]             = useState("");
+  const [criteria, setCriteria] = useState("");
+  const [logic, setLogic]       = useState("");
+  const update = (v: string) => { setIr(v); onChange(v ? `IR: ${v}%` : "—"); };
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <FieldLabel>Incidence Rate (%)</FieldLabel>
+          <input type="number" className={inputCls} placeholder="e.g. 15" value={ir} onChange={e => update(e.target.value)} />
+        </div>
+        <div>
+          <FieldLabel>Expected IR Range</FieldLabel>
+          <input type="text" className={inputCls} placeholder="e.g. 10–20%" />
+        </div>
       </div>
-      <textarea className={textareaCls} placeholder="Screening criteria, quotas, inclusion / exclusion rules..." />
+      <div>
+        <FieldLabel>Qualification Criteria</FieldLabel>
+        <textarea className={textareaCls} placeholder="What must respondents qualify for to participate?" value={criteria} onChange={e => setCriteria(e.target.value)} />
+      </div>
+      <div>
+        <FieldLabel>Screening Logic / Flow</FieldLabel>
+        <textarea className={textareaCls} placeholder="Describe the screening sequence or conditions..." value={logic} onChange={e => setLogic(e.target.value)} />
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
-const PLATFORMS = ["Mobile","Web","Tablet"] as const;
-const LANGUAGES = ["English","French","German","Spanish","Italian","Portuguese","Arabic","Chinese","Japanese","Korean"] as const;
-
-const ConfigurationFields = () => {
-  const [platforms, setPlatforms] = useState<string[]>(["Web"]);
-  const [languages, setLanguages] = useState<string[]>(["English","German","French"]);
-  const [pii, setPii] = useState(false);
-
-  const togglePlatform = (p: string) =>
-    setPlatforms(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p]);
-  const toggleLang = (l: string) =>
-    setLanguages(prev => prev.includes(l) ? prev.filter(x => x !== l) : [...prev, l]);
-
-  const platformIcons: Record<string, React.ReactNode> = {
-    "Mobile": <svg width="11" height="11" viewBox="0 0 14 18" fill="none"><rect x="2" y="1" width="10" height="16" rx="2" stroke="currentColor" strokeWidth="1.2"/><circle cx="7" cy="14.5" r="0.8" fill="currentColor"/></svg>,
-    "Web":    <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><rect x="1" y="2" width="14" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.2"/><path d="M5 15h6M8 13v2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>,
-    "Tablet": <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="14" height="14" rx="2" stroke="currentColor" strokeWidth="1.2"/><circle cx="8" cy="12.5" r="0.7" fill="currentColor"/></svg>,
-  };
-
+const MethodologySection = ({ defaultMethodology, onChange }: { defaultMethodology: Methodology; onChange: (s: string) => void }) => {
+  const [method, setMethod]     = useState<Methodology>(defaultMethodology);
+  const [panelType, setPanelType] = useState<string[]>(["B2B"]);
+  const [devices, setDevices]   = useState<string[]>(["Web"]);
+  const togglePanel  = (p: string) => setPanelType(prev => prev.includes(p) ? prev.filter(x=>x!==p) : [...prev, p]);
+  const toggleDevice = (d: string) => setDevices(prev => prev.includes(d) ? prev.filter(x=>x!==d) : [...prev, d]);
+  const select = (m: Methodology) => { setMethod(m === method ? null : m); onChange(m ?? "—"); };
   return (
     <div className="space-y-5">
       <div>
-        <FieldLabel>Platforms</FieldLabel>
-        <div className="flex gap-2 flex-wrap">
-          {PLATFORMS.map(p => (
-            <button key={p} onClick={() => togglePlatform(p)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs [font-family:'Inter',Helvetica] font-medium transition-colors ${
-                platforms.includes(p)
-                  ? "bg-[#f0ebff] border-[#c4b5fd] text-[#6100ff]"
-                  : "bg-white border-[#dcdfe6] text-[#6b7280] hover:border-[#6100ff] hover:text-[#6100ff]"
-              }`}>
-              {platformIcons[p]}{p}
+        <FieldLabel>Research Mode *</FieldLabel>
+        <div className="flex gap-2">
+          {(["CATI","CAWI","CAPI"] as const).map(m => (
+            <button key={m} onClick={() => select(m)}
+              className={`px-5 py-2.5 rounded-lg text-xs font-semibold [font-family:'Inter',Helvetica] border transition-colors ${method===m?"bg-[#6100ff] text-white border-[#6100ff]":"bg-white text-[#6b7280] border-[#dcdfe6] hover:border-[#6100ff] hover:text-[#6100ff]"}`}>
+              {m}
             </button>
           ))}
         </div>
+        {method && (
+          <p className="mt-2 text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica]">
+            {method==="CATI"?"Computer-Assisted Telephone Interview":method==="CAWI"?"Computer-Assisted Web Interview":"Computer-Assisted Personal Interview"}
+          </p>
+        )}
+      </div>
+      <div>
+        <FieldLabel>Panel Type</FieldLabel>
+        <div className="flex gap-2">
+          {["B2B","B2C","Healthcare","Mixed"].map(p => (
+            <button key={p} onClick={() => togglePanel(p)}
+              className={`px-3 py-1.5 rounded-lg border text-xs [font-family:'Inter',Helvetica] font-medium transition-colors ${panelType.includes(p)?"bg-[#f0ebff] border-[#c4b5fd] text-[#6100ff]":"bg-white border-[#dcdfe6] text-[#6b7280] hover:border-[#6100ff]"}`}>
+              {p}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <FieldLabel>Device / Channel</FieldLabel>
+        <div className="flex gap-2">
+          {["Web","Mobile","Tablet","Phone"].map(d => (
+            <button key={d} onClick={() => toggleDevice(d)}
+              className={`px-3 py-1.5 rounded-lg border text-xs [font-family:'Inter',Helvetica] font-medium transition-colors ${devices.includes(d)?"bg-[#f0ebff] border-[#c4b5fd] text-[#6100ff]":"bg-white border-[#dcdfe6] text-[#6b7280] hover:border-[#6100ff]"}`}>
+              {d}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const LOISection = ({ onChange }: { onChange: (s: string) => void }) => {
+  const [loiMin, setMin]   = useState("");
+  const [loiMax, setMax]   = useState("");
+  const [qCount, setQ]     = useState("");
+  const [langs, setLangs]  = useState<string[]>(["English"]);
+  const LANGUAGES = ["English","French","German","Spanish","Italian","Portuguese","Arabic","Chinese","Japanese","Korean"];
+  const toggleLang = (l: string) => setLangs(prev => prev.includes(l) ? prev.filter(x=>x!==l) : [...prev, l]);
+  const update = (min: string, max: string) => {
+    setMin(min); setMax(max);
+    onChange(min && max ? `${min}–${max} min` : min ? `${min} min+` : "—");
+  };
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <FieldLabel>LOI Min (minutes)</FieldLabel>
+          <input type="number" className={inputCls} placeholder="e.g. 10" value={loiMin} onChange={e => update(e.target.value, loiMax)} />
+        </div>
+        <div>
+          <FieldLabel>LOI Max (minutes)</FieldLabel>
+          <input type="number" className={inputCls} placeholder="e.g. 15" value={loiMax} onChange={e => update(loiMin, e.target.value)} />
+        </div>
+      </div>
+      <div>
+        <FieldLabel>Estimated Question Count</FieldLabel>
+        <input type="number" className={inputCls} placeholder="e.g. 25" value={qCount} onChange={e => setQ(e.target.value)} />
       </div>
       <div>
         <FieldLabel>Question Language(s)</FieldLabel>
         <div className="flex gap-1.5 flex-wrap">
           {LANGUAGES.map(l => (
             <button key={l} onClick={() => toggleLang(l)}
-              className={`px-2.5 py-1 rounded-full border text-[11px] [font-family:'Inter',Helvetica] font-medium transition-colors ${
-                languages.includes(l)
-                  ? "bg-[#f0ebff] border-[#c4b5fd] text-[#6100ff]"
-                  : "bg-white border-[#dcdfe6] text-[#6b7280] hover:border-[#6100ff] hover:text-[#6100ff]"
-              }`}>{l}</button>
+              className={`px-2.5 py-1 rounded-full border text-[11px] [font-family:'Inter',Helvetica] font-medium transition-colors ${langs.includes(l)?"bg-[#f0ebff] border-[#c4b5fd] text-[#6100ff]":"bg-white border-[#dcdfe6] text-[#6b7280] hover:border-[#6100ff]"}`}>
+              {l}
+            </button>
           ))}
-        </div>
-      </div>
-      <div>
-        <FieldLabel>PII Check</FieldLabel>
-        <div className="flex items-center gap-3 px-3 py-2.5 border border-[#dcdfe6] rounded-lg bg-white">
-          <button onClick={() => setPii(!pii)}
-            className={`relative w-9 h-5 rounded-full transition-colors flex-shrink-0 ${pii ? "bg-[#6100ff]" : "bg-[#dcdfe6]"}`}>
-            <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${pii ? "translate-x-4" : "translate-x-0.5"}`} />
-          </button>
-          <span className="[font-family:'Inter',Helvetica] text-sm text-[#4b5563]">
-            {pii ? "PII screening enabled" : "No PII screening"}
-          </span>
         </div>
       </div>
     </div>
@@ -578,430 +538,507 @@ const ConfigurationFields = () => {
 };
 
 const SAMPLE_TYPES = ["N-Size","Panel","Matched Sample","Syndicated"];
-
-const GeographyFields = () => {
-  const [market, setMarket] = useState("USA");
-  const [sampleType, setSampleType] = useState("N-Size");
-  const [n, setN] = useState("200");
-  const [timeline, setTimeline] = useState("");
-
+const GeographySection = ({ onChange }: { onChange: (s: string) => void }) => {
+  const [market, setMarket]         = useState("");
+  const [sampleType, setSampleType] = useState("Panel");
+  const [breakdown, setBreakdown]   = useState("");
+  const update = (m: string) => { setMarket(m); onChange(m || "—"); };
   return (
     <div className="space-y-4">
       <div>
-        <FieldLabel>Country / Market</FieldLabel>
-        <input type="text" className={inputCls} value={market} onChange={e => setMarket(e.target.value)} />
+        <FieldLabel>Country / Market *</FieldLabel>
+        <input type="text" className={inputCls} placeholder="e.g. Japan, United States, Germany" value={market} onChange={e => update(e.target.value)} />
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <FieldLabel>Sample Type</FieldLabel>
-          <div className="relative">
-            <select value={sampleType} onChange={e => setSampleType(e.target.value)}
-              className={`${inputCls} appearance-none pr-8 cursor-pointer`}>
-              {SAMPLE_TYPES.map(t => <option key={t}>{t}</option>)}
-            </select>
-            <svg className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#9ca3af]" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-          </div>
-        </div>
-        <div>
-          <FieldLabel>Respondents (N)</FieldLabel>
-          <input type="number" className={inputCls} value={n} onChange={e => setN(e.target.value)} placeholder="e.g. 200" />
+      <div>
+        <FieldLabel>Sample Type</FieldLabel>
+        <div className="relative">
+          <select value={sampleType} onChange={e => setSampleType(e.target.value)}
+            className={`${inputCls} appearance-none pr-8 cursor-pointer`}>
+            {SAMPLE_TYPES.map(t => <option key={t}>{t}</option>)}
+          </select>
+          <svg className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#9ca3af]" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </div>
       </div>
       <div>
-        <FieldLabel>Timeline (Business Days)</FieldLabel>
-        <input type="number" className={inputCls} value={timeline} onChange={e => setTimeline(e.target.value)} placeholder="e.g. 14" />
+        <FieldLabel>Regional Breakdown</FieldLabel>
+        <textarea className={textareaCls} placeholder="e.g. Tokyo 40%, Osaka 30%, Nagoya 20%, Others 10%" value={breakdown} onChange={e => setBreakdown(e.target.value)} />
       </div>
     </div>
   );
 };
 
-const PricingFields = ({ defaultN = 200 }: { defaultN?: number }) => {
-  const [setupFee, setSetupFee] = useState("");
-  const [cpi, setCpi]           = useState("45");
-  const [loiMin, setLoiMin]     = useState("12");
-  const [loiMax, setLoiMax]     = useState("15");
-  const [n, setN]               = useState(String(defaultN));
-
-  const total = (parseFloat(n) || 0) * (parseFloat(cpi) || 0);
-  const fmtTotal = total > 0 ? `$${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—";
-
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <FieldLabel>Setup Fee ($)</FieldLabel>
-          <input type="number" className={inputCls} value={setupFee} onChange={e => setSetupFee(e.target.value)} placeholder="e.g. 500" />
-        </div>
-        <div>
-          <FieldLabel>CPI ($ / resp)</FieldLabel>
-          <input type="number" className={inputCls} value={cpi} onChange={e => setCpi(e.target.value)} placeholder="e.g. 45" />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <FieldLabel>LOI Min (min)</FieldLabel>
-          <input type="number" className={inputCls} value={loiMin} onChange={e => setLoiMin(e.target.value)} />
-        </div>
-        <div>
-          <FieldLabel>LOI Max (min)</FieldLabel>
-          <input type="number" className={inputCls} value={loiMax} onChange={e => setLoiMax(e.target.value)} />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <FieldLabel>Respondents (N)</FieldLabel>
-          <input type="number" className={inputCls} value={n} onChange={e => setN(e.target.value)} placeholder="e.g. 200" />
-        </div>
-      </div>
-      <div className="bg-[#f8f9fb] border border-[#e5e7eb] rounded-lg px-4 py-3">
-        <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] mb-0.5">Computed Total</p>
-        <p className="[font-family:'Inter',Helvetica] font-bold text-[#2e256a] text-xl leading-none">{fmtTotal}</p>
-        <p className="[font-family:'Inter',Helvetica] text-[10px] text-[#9ca3af] mt-1">N × CPI</p>
-      </div>
-    </div>
-  );
-};
-
-const NotesFields = () => {
-  const [notes, setNotes] = useState("");
-  return (
-    <div className="space-y-4">
-      <div>
-        <textarea className={textareaCls} value={notes} onChange={e => setNotes(e.target.value)}
-          placeholder="Additional context, assumptions, or observations..." />
-      </div>
-      <div>
-        <FieldLabel>Attachments</FieldLabel>
-        <div className="flex items-center gap-3 px-3 py-2.5 border border-dashed border-[#dcdfe6] rounded-lg bg-white">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M13.5 10v2a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-2M8 2v8M5 5l3-3 3 3" stroke="#9ca3af" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-          <span className="[font-family:'Inter',Helvetica] text-sm text-[#9ca3af]">No attachments</span>
-          <button className="ml-auto text-[11px] text-[#6100ff] [font-family:'Inter',Helvetica] font-medium hover:underline">
-            Upload
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const QuotaBuilderFields = () => {
+const QuotaBuilderSection = ({ onChange }: { onChange: (s: string) => void }) => {
   const [rows, setRows]           = useState<QuotaBuilderRow[]>(QUOTA_BUILDER_ROWS);
   const [showModal, setShowModal] = useState(false);
   const [fileName, setFileName]   = useState("quota_builder_v1.xlsx");
   const [uploadDate, setUploadDate] = useState("Mar 22, 2024");
   const uploadRef = useRef<HTMLInputElement>(null);
-
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setFileName(file.name);
-    setUploadDate("Just now");
+    setFileName(file.name); setUploadDate("Just now");
+    onChange(`${file.name} · ${rows.length} rows`);
     e.target.value = "";
   };
-
-  /* Group summary for the preview chips */
   const groups = [...new Set(rows.map(r => r.group))];
-
   return (
     <>
-      {/* File summary card */}
       <div className="border border-[#e5e7eb] rounded-xl overflow-hidden bg-white">
-        {/* Header: file info + actions */}
         <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#f0f0f3]">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-[#f0ebff] flex items-center justify-center flex-shrink-0">
-              <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                <rect x="3" y="2" width="14" height="16" rx="2" stroke="#6100ff" strokeWidth="1.3"/>
-                <path d="M7 7h6M7 10h6M7 13h4" stroke="#6100ff" strokeWidth="1.3" strokeLinecap="round"/>
-              </svg>
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><rect x="3" y="2" width="14" height="16" rx="2" stroke="#6100ff" strokeWidth="1.3"/><path d="M7 7h6M7 10h6M7 13h4" stroke="#6100ff" strokeWidth="1.3" strokeLinecap="round"/></svg>
             </div>
             <div>
               <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm leading-none mb-0.5">{fileName}</p>
-              <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
-                {rows.length} rows · Uploaded {uploadDate}
-              </p>
+              <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">{rows.length} rows · Uploaded {uploadDate}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => setShowModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#f0ebff] hover:bg-[#e5daff] text-[#6100ff] transition-colors">
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5" stroke="currentColor" strokeWidth="1.3"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>
-              View
+            <button onClick={() => setShowModal(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#f0ebff] hover:bg-[#e5daff] text-[#6100ff] transition-colors">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5" stroke="currentColor" strokeWidth="1.3"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>View
             </button>
-            <button onClick={() => downloadCSV(rows, fileName.replace(/\.\w+$/, ".csv"))}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2v8M5 7l3 3 3-3M3 12h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              Download
+            <button onClick={() => downloadCSV(rows, fileName.replace(/\.\w+$/,".csv"))} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2v8M5 7l3 3 3-3M3 12h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>Download
             </button>
-            <button onClick={() => uploadRef.current?.click()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-dashed border-[#a78bfa] text-[#6100ff] hover:bg-[#f0ebff] transition-colors">
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 10V2M5 5l3-3 3 3M3 12h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              Upload New
+            <button onClick={() => uploadRef.current?.click()} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-dashed border-[#a78bfa] text-[#6100ff] hover:bg-[#f0ebff] transition-colors">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 10V2M5 5l3-3 3 3M3 12h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>Upload New
             </button>
             <input ref={uploadRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleUpload} />
           </div>
         </div>
-
-        {/* Group summary chips */}
         <div className="px-4 py-3 flex flex-wrap gap-1.5">
           {groups.map(g => {
             const count = rows.filter(r => r.group === g).length;
             return (
-              <span key={g}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f8f9fb] border border-[#e5e7eb] text-[11px] [font-family:'Inter',Helvetica] text-[#4b5563]">
-                {g}
-                <span className="text-[10px] font-semibold text-[#9ca3af]">{count}</span>
+              <span key={g} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f8f9fb] border border-[#e5e7eb] text-[11px] [font-family:'Inter',Helvetica] text-[#4b5563]">
+                {g}<span className="text-[10px] font-semibold text-[#9ca3af]">{count}</span>
               </span>
             );
           })}
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#f8f9fb] border border-[#e5e7eb] text-[11px] [font-family:'Inter',Helvetica] text-[#9ca3af]">
-            {rows.length} total rows
-          </span>
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#f8f9fb] border border-[#e5e7eb] text-[11px] [font-family:'Inter',Helvetica] text-[#9ca3af]">{rows.length} total rows</span>
         </div>
       </div>
-
       {showModal && <QuotaBuilderModal rows={rows} onClose={() => setShowModal(false)} />}
     </>
   );
 };
 
-/* ─── Component section card ─── */
-const CompSection = ({ comp, quotas, onRemove }: { comp: RFQComp; quotas: QuotaRow[]; onRemove: () => void }) => {
-  const [open, setOpen] = useState(true);
+const SampleSection = ({ onChange }: { onChange: (s: string) => void }) => {
+  const [n, setN]           = useState("");
+  const [oversample, setOs] = useState("");
+  const [ir, setIr]         = useState("");
+  const update = (v: string) => { setN(v); onChange(v ? `n = ${v} completes` : "—"); };
+  const effort = n && ir ? Math.round(parseFloat(n) / (parseFloat(ir) / 100)) : null;
   return (
-    <div className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden">
-      {/* Section header */}
-      <div
-        className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-[#fafbfc] transition-colors"
-        onClick={() => setOpen(!open)}>
-        <div className="flex items-center gap-2">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none"
-            className={`text-[#9ca3af] transition-transform duration-150 flex-shrink-0 ${open ? "rotate-90" : ""}`}>
-            <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          <span className="[font-family:'Inter',Helvetica] font-bold text-[10px] tracking-widest uppercase text-[#6b7280]">
-            {compIcons[comp.type]}&nbsp;&nbsp;{compLabel[comp.type]}
-          </span>
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <FieldLabel>Target Completes (N) *</FieldLabel>
+          <input type="number" className={inputCls} placeholder="e.g. 600" value={n} onChange={e => update(e.target.value)} />
         </div>
-        <button
-          onClick={e => { e.stopPropagation(); onRemove(); }}
-          className="w-6 h-6 flex items-center justify-center rounded text-[#9ca3af] hover:text-red-400 hover:bg-red-50 transition-colors">
-          <svg width="11" height="11" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
-        </button>
+        <div>
+          <FieldLabel>Oversampling %</FieldLabel>
+          <input type="number" className={inputCls} placeholder="e.g. 10" value={oversample} onChange={e => setOs(e.target.value)} />
+        </div>
       </div>
-
-      {/* Fields body */}
-      {open && (
-        <div className="px-4 py-4 border-t border-[#f0f0f3]">
-          {comp.type === "Scope"         && <ScopeFields />}
-          {comp.type === "Configuration" && <ConfigurationFields />}
-          {comp.type === "Geography"     && <GeographyFields />}
-          {comp.type === "Pricing"       && <PricingFields />}
-          {comp.type === "Quota Builder" && <QuotaBuilderFields quotas={quotas} />}
-          {comp.type === "Notes"         && <NotesFields />}
+      <div>
+        <FieldLabel>Incidence Rate % (for effort calc)</FieldLabel>
+        <input type="number" className={inputCls} placeholder="e.g. 15" value={ir} onChange={e => setIr(e.target.value)} />
+      </div>
+      {effort && (
+        <div className="bg-[#f8f9fb] border border-[#e5e7eb] rounded-lg px-4 py-3">
+          <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] mb-0.5">Estimated Invites Required</p>
+          <p className="[font-family:'Inter',Helvetica] font-bold text-[#2e256a] text-xl leading-none">{effort.toLocaleString()}</p>
+          <p className="[font-family:'Inter',Helvetica] text-[10px] text-[#9ca3af] mt-1">N ÷ IR% (approx.)</p>
         </div>
       )}
     </div>
   );
 };
 
-/* ─── Add component picker ─── */
-const AddCompPicker = ({ onAdd, used }: { onAdd: (t: ComponentType) => void; used: ComponentType[] }) => {
-  const [open, setOpen] = useState(false);
-  const allUsed = used.length >= ALL_COMP_TYPES.length;
+const TimelineSection = ({ onChange }: { onChange: (s: string) => void }) => {
+  const [start, setStart]       = useState("");
+  const [end, setEnd]           = useState("");
+  const [milestones, setMiles]  = useState("");
+  const update = (s: string, e: string) => {
+    setStart(s); setEnd(e);
+    onChange(s && e ? `${s} → ${e}` : s ? `From ${s}` : "—");
+  };
+  const days = start && end
+    ? Math.max(0, Math.round((new Date(end).getTime() - new Date(start).getTime()) / (1000*60*60*24)))
+    : null;
   return (
-    <div className="relative">
-      <button onClick={() => !allUsed && setOpen(!open)}
-        disabled={allUsed}
-        className={`flex items-center gap-1.5 px-3 py-1.5 text-xs [font-family:'Inter',Helvetica] font-medium border rounded-lg transition-colors ${
-          allUsed
-            ? "border-[#e5e7eb] text-[#c4c9d4] cursor-not-allowed"
-            : "text-[#6100ff] border-dashed border-[#a78bfa] hover:bg-[#f0ebff]"
-        }`}>
-        <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
-        Add Component
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <FieldLabel>Fieldwork Start Date</FieldLabel>
+          <input type="date" className={inputCls} value={start} onChange={e => update(e.target.value, end)} />
+        </div>
+        <div>
+          <FieldLabel>Fieldwork End Date</FieldLabel>
+          <input type="date" className={inputCls} value={end} onChange={e => update(start, e.target.value)} />
+        </div>
+      </div>
+      {days !== null && (
+        <div className="bg-[#f8f9fb] border border-[#e5e7eb] rounded-lg px-4 py-3">
+          <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] mb-0.5">Calendar Days</p>
+          <p className="[font-family:'Inter',Helvetica] font-bold text-[#2e256a] text-xl leading-none">{days} days</p>
+        </div>
+      )}
+      <div>
+        <FieldLabel>Key Milestones</FieldLabel>
+        <textarea className={textareaCls} placeholder="e.g. Day 1: Soft launch · Day 7: Mid-check · Day 14: Close" value={milestones} onChange={e => setMiles(e.target.value)} />
+      </div>
+    </div>
+  );
+};
+
+const FeasibilitySection = ({ onChange }: { onChange: (s: string) => void }) => {
+  const [avail, setAvail] = useState("");
+  const [issues, setIssues] = useState("");
+  const [notes, setNotes] = useState("");
+  return (
+    <div className="space-y-4">
+      <div>
+        <FieldLabel>Panel / Market Availability</FieldLabel>
+        <input type="text" className={inputCls} placeholder="e.g. Good panel depth in NA; limited in APAC" value={avail} onChange={e => { setAvail(e.target.value); onChange(e.target.value || "—"); }} />
+      </div>
+      <div>
+        <FieldLabel>Known Issues / Risks</FieldLabel>
+        <textarea className={textareaCls} placeholder="Any known supply issues, panel restrictions, or market flags..." value={issues} onChange={e => setIssues(e.target.value)} />
+      </div>
+      <div>
+        <FieldLabel>Ops Notes</FieldLabel>
+        <textarea className={textareaCls} placeholder="Internal ops notes to accompany this scenario..." value={notes} onChange={e => setNotes(e.target.value)} />
+      </div>
+    </div>
+  );
+};
+
+/* ─── Component Accordion ─── */
+const ComponentAccordion = ({
+  type, section, onToggle, onSummaryChange, methodology,
+}: {
+  type: ComponentType;
+  section: ScenarioSection;
+  onToggle: () => void;
+  onSummaryChange: (s: string) => void;
+  methodology: Methodology;
+}) => {
+  const meta      = compMeta[type];
+  const complete  = !!section.summary && section.summary !== "—";
+
+  return (
+    <div className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden">
+      {/* Accordion header */}
+      <button
+        onClick={onToggle}
+        className="w-full flex items-center justify-between px-4 py-3 hover:bg-[#fafbfc] transition-colors group"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none"
+            className={`text-[#9ca3af] transition-transform duration-150 flex-shrink-0 ${section.expanded ? "rotate-90" : ""}`}>
+            <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          {/* Completion indicator */}
+          <span className={`w-2 h-2 rounded-full flex-shrink-0 ${complete ? "bg-[#22c55e]" : "bg-[#e5e7eb]"}`} />
+          <span className="[font-family:'Inter',Helvetica] font-bold text-[10px] tracking-widest uppercase text-[#6b7280]">
+            {meta.icon}&nbsp;&nbsp;{meta.label}
+          </span>
+          {/* Collapsed summary */}
+          {!section.expanded && section.summary && (
+            <span className="ml-2 text-[11px] [font-family:'Inter',Helvetica] text-[#9ca3af] truncate">
+              — {section.summary}
+            </span>
+          )}
+        </div>
       </button>
-      {open && (
-        <div className="absolute top-8 left-0 z-20 bg-white border border-[#e5e7eb] rounded-xl shadow-lg p-1.5 w-52">
-          {ALL_COMP_TYPES.map((t) => {
-            const alreadyUsed = used.includes(t);
+
+      {section.expanded && (
+        <div className="px-4 py-4 border-t border-[#f0f0f3]">
+          {type === "Audience"     && <AudienceSection onChange={onSummaryChange} />}
+          {type === "Incidence"    && <IncidenceSection onChange={onSummaryChange} />}
+          {type === "Methodology"  && <MethodologySection defaultMethodology={methodology} onChange={onSummaryChange} />}
+          {type === "LOI"          && <LOISection onChange={onSummaryChange} />}
+          {type === "Geography"    && <GeographySection onChange={onSummaryChange} />}
+          {type === "Quota Builder"&& <QuotaBuilderSection onChange={onSummaryChange} />}
+          {type === "Sample"       && <SampleSection onChange={onSummaryChange} />}
+          {type === "Timeline"     && <TimelineSection onChange={onSummaryChange} />}
+          {type === "Feasibility"  && <FeasibilitySection onChange={onSummaryChange} />}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ─── Send to Ops Modal ─── */
+const SendToOpsModal = ({
+  scenarioName, onClose, onConfirm,
+}: {
+  scenarioName: string;
+  onClose: () => void;
+  onConfirm: (users: OpsUser[]) => void;
+}) => {
+  const [search, setSearch]       = useState("");
+  const [selected, setSelected]   = useState<string[]>([]);
+  const filtered = OPS_USERS.filter(u =>
+    u.name.toLowerCase().includes(search.toLowerCase()) ||
+    u.role.toLowerCase().includes(search.toLowerCase())
+  );
+  const toggle = (id: string) =>
+    setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-2xl w-[440px] overflow-hidden" onClick={e => e.stopPropagation()}>
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-[#e5e7eb]">
+          <div className="flex items-center justify-between mb-0.5">
+            <p className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm">Send to Ops</p>
+            <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[#f0f0f3] text-[#9ca3af] hover:text-[#111] transition-colors">
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+            </button>
+          </div>
+          <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
+            Select who should review <strong className="text-[#374151]">{scenarioName}</strong>
+          </p>
+        </div>
+
+        {/* Search */}
+        <div className="px-5 pt-3.5 pb-2">
+          <div className="relative">
+            <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9ca3af]" width="13" height="13" viewBox="0 0 16 16" fill="none">
+              <circle cx="7" cy="7" r="5.5" stroke="currentColor" strokeWidth="1.3"/>
+              <path d="M11 11l3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+            </svg>
+            <input className="w-full pl-8 pr-3 py-2 border border-[#dcdfe6] rounded-lg text-sm [font-family:'Inter',Helvetica] text-[#111] focus:outline-none focus:border-[#6100ff] bg-white placeholder-[#bfc4cc]"
+              placeholder="Search by name or role..."
+              value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+        </div>
+
+        {/* Users list */}
+        <div className="px-5 pb-2 space-y-1 max-h-64 overflow-y-auto">
+          {filtered.map(u => {
+            const active = selected.includes(u.id);
             return (
-              <button key={t}
-                disabled={alreadyUsed}
-                onClick={() => { if (!alreadyUsed) { onAdd(t); setOpen(false); } }}
-                className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] transition-colors ${
-                  alreadyUsed
-                    ? "text-[#c4c9d4] cursor-not-allowed"
-                    : "text-[#111] hover:bg-[#f0ebff] hover:text-[#6100ff]"
-                }`}>
-                <span className="flex items-center gap-2">
-                  <span>{compIcons[t]}</span>{t}
-                </span>
-                {alreadyUsed && (
-                  <span className="text-[10px] text-[#c4c9d4] [font-family:'Inter',Helvetica]">Added</span>
-                )}
+              <button key={u.id} onClick={() => toggle(u.id)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left ${active?"bg-[#f0ebff] border border-[#c4b5fd]":"hover:bg-[#f6f8fa] border border-transparent"}`}>
+                <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+                  style={{ backgroundColor: u.color }}>
+                  {u.initials}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm leading-tight">{u.name}</p>
+                  <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">{u.role}</p>
+                </div>
+                <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${active?"bg-[#6100ff] border-[#6100ff]":"border-[#dcdfe6]"}`}>
+                  {active && <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                </div>
               </button>
             );
           })}
+          {filtered.length === 0 && (
+            <p className="text-center py-4 text-sm text-[#9ca3af] [font-family:'Inter',Helvetica]">No ops users found</p>
+          )}
         </div>
-      )}
+
+        {/* Footer */}
+        <div className="px-5 py-4 border-t border-[#e5e7eb] flex items-center justify-between">
+          <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af]">
+            {selected.length === 0 ? "No one selected" : `${selected.length} person${selected.length !== 1 ? "s" : ""} selected`}
+          </p>
+          <div className="flex items-center gap-2">
+            <button onClick={onClose} className="px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">Cancel</button>
+            <button
+              disabled={selected.length === 0}
+              onClick={() => { onConfirm(OPS_USERS.filter(u => selected.includes(u.id))); onClose(); }}
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold transition-colors ${selected.length>0?"bg-[#2e256a] hover:bg-[#231c58] text-white":"bg-[#f1f2f5] text-[#9ca3af] cursor-not-allowed"}`}>
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M2 8l5 5L14 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              Confirm &amp; Send
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
 
-/* ─── Scenario card ─── */
+/* ─── Scenario Card ─── */
 const ScenarioCard = ({
-  scenario, onToggle, onMethodology, onAddComp, onRemoveComp, onDuplicate, onDelete,
+  scenario, onToggle, onSectionToggle, onSummaryChange, onUpdateScenario, onDuplicate, onDelete,
 }: {
   scenario: Scenario;
   onToggle: () => void;
-  onMethodology: (m: Methodology) => void;
-  onAddComp: (t: ComponentType) => void;
-  onRemoveComp: (id: string) => void;
+  onSectionToggle: (type: ComponentType) => void;
+  onSummaryChange: (type: ComponentType, summary: string) => void;
+  onUpdateScenario: (patch: Partial<Scenario>) => void;
   onDuplicate: () => void;
   onDelete: () => void;
 }) => {
-  const sc = scenarioColors[scenario.status];
+  const [showSendModal, setShowSendModal] = useState(false);
+  const [moreOpen, setMoreOpen]           = useState(false);
+  const secs = scenario.sections ?? defaultSections();
+  const completedCount = ALL_COMP_TYPES.filter(t => secs[t]?.summary).length;
+
+  const expandAll   = () => ALL_COMP_TYPES.forEach(t => { if (!secs[t]?.expanded) onSectionToggle(t); });
+  const collapseAll = () => ALL_COMP_TYPES.forEach(t => { if (secs[t]?.expanded) onSectionToggle(t); });
+
   return (
-    <div className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden">
-      {/* Header row */}
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#f0f0f3]">
-        <div className="flex items-center gap-3">
-          <button onClick={onToggle} className="text-[#9ca3af] hover:text-[#111] transition-colors">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"
-              className={`transition-transform duration-200 ${scenario.expanded ? "rotate-90" : ""}`}>
+    <div className={`border rounded-2xl overflow-hidden transition-shadow ${scenario.expanded ? "border-[#dcdfe6] shadow-sm" : "border-[#e5e7eb]"}`}>
+      {/* Scenario header */}
+      <div className={`flex items-center justify-between px-5 py-4 ${scenario.expanded ? "bg-white border-b border-[#f0f2f5]" : "bg-white"}`}>
+        <div className="flex items-center gap-3 min-w-0">
+          {/* Collapse toggle */}
+          <button onClick={onToggle}
+            className="w-7 h-7 rounded-lg bg-[#f6f8fa] hover:bg-[#f0ebff] flex items-center justify-center transition-colors flex-shrink-0">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none"
+              className={`text-[#6b7280] transition-transform ${scenario.expanded ? "rotate-90" : ""}`}>
               <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </button>
-          <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">{scenario.name}</span>
-          <Chip label={scenario.status} bg={sc.bg} text={sc.text} />
+          {/* Scenario tag */}
+          <div className="w-8 h-8 rounded-lg bg-[#2e256a] flex items-center justify-center flex-shrink-0">
+            <span className="text-white text-xs font-bold [font-family:'Inter',Helvetica]">{scenario.tag}</span>
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm truncate">{scenario.name}</h3>
+              <ScenarioBadge status={scenario.status} />
+            </div>
+            <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica] flex-wrap">
+              <span>{completedCount}/{ALL_COMP_TYPES.length} sections</span>
+              {scenario.assignedOps.length > 0 && (
+                <>
+                  <span>·</span>
+                  <span className="flex items-center gap-1">
+                    {scenario.assignedOps.map(u => (
+                      <span key={u.id} className="flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium" style={{ backgroundColor: u.color + "20", color: u.color }}>
+                        <span className="w-3.5 h-3.5 rounded-full flex items-center justify-center text-white text-[8px] font-bold" style={{ backgroundColor: u.color }}>{u.initials}</span>
+                        {u.name}
+                      </span>
+                    ))}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={onDuplicate}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#dcdfe6] text-[11px] [font-family:'Inter',Helvetica] text-[#4b5563] hover:bg-[#f8f9fb] transition-colors">
-            <svg width="11" height="11" viewBox="0 0 16 16" fill="none">
-              <rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.3"/>
-              <path d="M3 11H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-            </svg>
-            Duplicate
-          </button>
-          <button onClick={onDelete}
-            className="w-7 h-7 flex items-center justify-center rounded-lg border border-[#dcdfe6] text-[#9ca3af] hover:text-red-400 hover:border-red-200 transition-colors">
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
-              <path d="M2 4h12M6 4V2h4v2M7 7v5M9 7v5M3 4l1 10h8l1-10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
+
+        {/* Right actions */}
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {scenario.expanded && (
+            <>
+              <button onClick={expandAll}   title="Expand all sections" className="px-2.5 py-1.5 rounded-lg text-[11px] [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#6b7280] hover:bg-[#f8f9fb] transition-colors">Expand All</button>
+              <button onClick={collapseAll} title="Collapse all sections" className="px-2.5 py-1.5 rounded-lg text-[11px] [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#6b7280] hover:bg-[#f8f9fb] transition-colors">Collapse All</button>
+            </>
+          )}
+
+          {/* Send to Ops */}
+          {scenario.status !== "Sent to Ops" ? (
+            <button onClick={() => setShowSendModal(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M14 2L8.5 14l-2-5-5-2L14 2z" stroke="white" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              Send to Ops
+            </button>
+          ) : (
+            <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] [font-family:'Inter',Helvetica] font-medium bg-[#dbeafe] text-[#1e40af]">
+              <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#1e40af" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              Sent
+            </span>
+          )}
+
+          {/* More menu */}
+          <div className="relative">
+            <button onClick={() => setMoreOpen(x => !x)}
+              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[#dcdfe6] text-[#9ca3af] hover:bg-[#f8f9fb] hover:text-[#111] transition-colors">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="4" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/></svg>
+            </button>
+            {moreOpen && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setMoreOpen(false)} />
+                <div className="absolute top-9 right-0 z-40 bg-white border border-[#e5e7eb] rounded-xl shadow-lg py-1 w-44">
+                  <button onClick={() => { onDuplicate(); setMoreOpen(false); }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs [font-family:'Inter',Helvetica] text-[#111] hover:bg-[#f6f8fa] transition-colors">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="9" height="9" rx="1.5" stroke="#6b7280" strokeWidth="1.3"/><path d="M11 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1" stroke="#6b7280" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                    Duplicate
+                  </button>
+                  <button onClick={() => { onDelete(); setMoreOpen(false); }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs [font-family:'Inter',Helvetica] text-red-500 hover:bg-red-50 transition-colors">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 5h10M6 5V3h4v2M7 8v4M9 8v4M4 5l.8 8h6.4L12 5H4z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    Delete
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Expanded body */}
+      {/* Scenario body — always-visible component accordions */}
       {scenario.expanded && (
-        <div className="px-5 py-5 space-y-5">
-
-          {/* ① Methodology — always first */}
-          <div className="bg-[#f8f9fb] border border-[#e5e7eb] rounded-xl px-4 py-4">
-            <p className="[font-family:'Inter',Helvetica] text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest mb-3">
-              Methodology
-            </p>
-            <MethodologySelector value={scenario.methodology} onChange={onMethodology} />
-            {!scenario.methodology && (
-              <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-2">
-                Select a methodology to unlock components below.
-              </p>
-            )}
-          </div>
-
-          {/* ② Components — unlocked after methodology selected */}
-          {scenario.methodology ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="[font-family:'Inter',Helvetica] text-[10px] font-bold text-[#9ca3af] uppercase tracking-widest">
-                  Components
-                </p>
-                <AddCompPicker onAdd={onAddComp} used={scenario.components.map(c => c.type)} />
-              </div>
-
-              {scenario.components.length === 0 ? (
-                <div className="flex flex-col items-center py-8 text-center border-2 border-dashed border-[#e5e7eb] rounded-xl">
-                  <span className="text-2xl mb-2">📦</span>
-                  <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af]">
-                    No components yet. Click <strong>+ Add Component</strong> to begin.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {scenario.components.map((c) => (
-                    <CompSection
-                      key={c.id}
-                      comp={c}
-                      quotas={scenario.quotas}
-                      onRemove={() => onRemoveComp(c.id)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center py-6 text-center border-2 border-dashed border-[#e5e7eb] rounded-xl">
-              <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af]">
-                Select a <strong>methodology</strong> above to enable components.
-              </p>
-            </div>
-          )}
+        <div className="p-4 space-y-2 bg-[#fafbfc]">
+          {ALL_COMP_TYPES.map(type => (
+            <ComponentAccordion
+              key={type}
+              type={type}
+              section={secs[type] ?? { expanded: false, summary: "" }}
+              methodology={scenario.methodology}
+              onToggle={() => onSectionToggle(type)}
+              onSummaryChange={s => onSummaryChange(type, s)}
+            />
+          ))}
         </div>
+      )}
+
+      {showSendModal && (
+        <SendToOpsModal
+          scenarioName={scenario.name}
+          onClose={() => setShowSendModal(false)}
+          onConfirm={users => {
+            onUpdateScenario({ status: "Sent to Ops", sentToOps: true, assignedOps: users });
+          }}
+        />
       )}
     </div>
   );
 };
 
-/* ─── Version panel (left sidebar) ─── */
+/* ─── Version Panel (sidebar) ─── */
 const VersionPanel = ({
   versions, activeId, onSelect, onNew,
-}: {
-  versions: RFQVersion[]; activeId: string;
-  onSelect: (id: string) => void; onNew: () => void;
-}) => (
-  <div className="w-[220px] flex-shrink-0 bg-white border border-[#e5e7eb] rounded-xl overflow-hidden sticky top-0">
-    <div className="px-3 py-3 border-b border-[#e5e7eb] flex items-center justify-between">
-      <span className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">RFQ Versions</span>
-      <span className="text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica]">{versions.length}</span>
-    </div>
-    <div className="px-3 py-2.5 border-b border-[#e5e7eb]">
+}: { versions: RFQVersion[]; activeId: string; onSelect: (id: string) => void; onNew: () => void }) => (
+  <div className="w-[220px] flex-shrink-0 bg-white border border-[#e5e7eb] rounded-xl overflow-hidden sticky top-4">
+    <div className="flex items-center justify-between px-4 py-3 border-b border-[#f0f2f5]">
+      <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-xs">RFQ Versions</p>
       <button onClick={onNew}
-        className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-[#f0ebff] hover:bg-[#e5daff] text-[#6100ff] text-xs font-medium [font-family:'Inter',Helvetica] transition-colors">
-        <svg width="12" height="12" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
-        New RFQ Version
+        className="w-6 h-6 rounded-lg bg-[#f0ebff] hover:bg-[#e5daff] flex items-center justify-center transition-colors" title="New version">
+        <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="#6100ff" strokeWidth="1.6" strokeLinecap="round"/></svg>
       </button>
     </div>
-    <div className="py-2 space-y-1 px-2">
-      {versions.map((v) => (
-        <div key={v.id}>
-          {v.parent && (
-            <div className="flex items-center gap-1 pl-3 mb-0.5">
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                <path d="M2 2v5a1 1 0 0 0 1 1h5" stroke="#d1d5db" strokeWidth="1.2" strokeLinecap="round"/>
-              </svg>
-              <span className="text-[10px] text-[#c4c9d4] [font-family:'Inter',Helvetica]">from {v.parent}</span>
+    <div className="py-1">
+      {versions.map(v => {
+        const c = versionColors[v.status];
+        const active = v.id === activeId;
+        return (
+          <button key={v.id} onClick={() => onSelect(v.id)}
+            className={`w-full text-left px-4 py-3 border-l-2 transition-colors ${active?"border-[#6100ff] bg-[#f0ebff]":"border-transparent hover:bg-[#f6f8fa]"}`}>
+            <div className="flex items-center justify-between mb-0.5">
+              <span className={`[font-family:'Inter',Helvetica] font-semibold text-xs ${active?"text-[#6100ff]":"text-[#111]"}`}>{v.name}</span>
+              {v.parent && <svg width="10" height="10" viewBox="0 0 14 14" fill="none"><path d="M7 2v5l3 3" stroke="#9ca3af" strokeWidth="1.2" strokeLinecap="round"/><circle cx="7" cy="7" r="5.5" stroke="#9ca3af" strokeWidth="1.2"/></svg>}
             </div>
-          )}
-          <button onClick={() => onSelect(v.id)}
-            className={`w-full text-left px-3 py-2.5 rounded-lg transition-colors ${
-              activeId === v.id
-                ? "bg-[#f0ebff] border border-[#d4c5ff]"
-                : "hover:bg-[#f8f9fb] border border-transparent"
-            }`}>
-            <div className="flex items-center justify-between mb-1">
-              <span className={`[font-family:'Inter',Helvetica] font-semibold text-xs ${activeId === v.id ? "text-[#6100ff]" : "text-[#111]"}`}>
-                {v.name}
-              </span>
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-medium [font-family:'Inter',Helvetica]"
+              style={{ backgroundColor: c.bg, color: c.text }}>
+              <span className="w-1 h-1 rounded-full" style={{ backgroundColor: c.dot }} />{v.status}
+            </span>
+            <div className="mt-1 text-[10px] text-[#9ca3af] [font-family:'Inter',Helvetica]">
+              <div>{v.updatedAt}</div>
+              <div className="truncate">{v.updatedBy}</div>
             </div>
-            <VersionBadge status={v.status} />
-            <p className="[font-family:'Inter',Helvetica] text-[10px] text-[#9ca3af] mt-1.5 leading-tight">
-              {v.updatedAt} · {v.updatedBy}
-            </p>
           </button>
-        </div>
-      ))}
+        );
+      })}
     </div>
   </div>
 );
@@ -1020,26 +1057,52 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
 
   const addVersion = () => {
     const newId = `v${versions.length + 1}`;
-    setVersions(prev => [{
-      id: newId, name: `RFQ v${versions.length + 1}`,
-      status: "Draft", updatedAt: "Just now", updatedBy: "You",
-      parent: activeVersionId,
-    }, ...prev]);
+    setVersions(prev => [
+      { id: newId, name: `RFQ v${versions.length + 1}`, status: "Draft", updatedAt: "Just now", updatedBy: "James Miller", parent: activeVersionId },
+      ...prev,
+    ]);
     setActive(newId);
   };
 
-  const toggle   = (id: string) => setScenarios(prev => prev.map(s => s.id === id ? { ...s, expanded: !s.expanded } : s));
-  const setMeth  = (id: string, m: Methodology) => setScenarios(prev => prev.map(s => s.id === id ? { ...s, methodology: m } : s));
-  const addComp  = (id: string, t: ComponentType) => setScenarios(prev => prev.map(s => s.id === id ? { ...s, components: [...s.components, { id: `c${Date.now()}`, type: t }] } : s));
-  const rmComp   = (sid: string, cid: string) => setScenarios(prev => prev.map(s => s.id === sid ? { ...s, components: s.components.filter(c => c.id !== cid) } : s));
-  const dupScene = (id: string) => {
+  const updateScenario = (id: string, patch: Partial<Scenario>) =>
+    setScenarios(prev => prev.map(s => s.id === id ? { ...s, ...patch } : s));
+
+  const toggleScenario = (id: string) =>
+    setScenarios(prev => prev.map(s => s.id === id ? { ...s, expanded: !s.expanded } : s));
+
+  const toggleSection = (scenarioId: string, type: ComponentType) =>
+    setScenarios(prev => prev.map(s => {
+      if (s.id !== scenarioId) return s;
+      const existing = s.sections?.[type] ?? { expanded: false, summary: "" };
+      return { ...s, sections: { ...defaultSections(), ...s.sections, [type]: { ...existing, expanded: !existing.expanded } } };
+    }));
+
+  const updateSummary = (scenarioId: string, type: ComponentType, summary: string) =>
+    setScenarios(prev => prev.map(s => {
+      if (s.id !== scenarioId) return s;
+      const existing = s.sections?.[type] ?? { expanded: true, summary: "" };
+      return { ...s, sections: { ...defaultSections(), ...s.sections, [type]: { ...existing, summary } } };
+    }));
+
+  const dupScenario = (id: string) => {
     const src = scenarios.find(s => s.id === id)!;
-    setScenarios(prev => [...prev, { ...src, id: `s${Date.now()}`, name: `${src.name} (Copy)`, status: "Draft", expanded: true }]);
+    const n   = scenarios.length + 1;
+    setScenarios(prev => [...prev, {
+      ...src, id:`s${Date.now()}`, tag:`S${n}`, name:`${src.name} (Copy)`,
+      status:"Draft", sentToOps:false, assignedOps:[], expanded:true,
+    }]);
   };
-  const delScene = (id: string) => setScenarios(prev => prev.filter(s => s.id !== id));
-  const newScene = () => {
+  const delScenario = (id: string) => setScenarios(prev => prev.filter(s => s.id !== id));
+
+  const newScenario = () => {
     const n = scenarios.length + 1;
-    setScenarios(prev => [...prev, { id: `s${Date.now()}`, name: `Scenario ${n}`, status: "Draft", quotas: [], methodology: null, components: [], expanded: true }]);
+    setScenarios(prev => [...prev, {
+      id:`s${Date.now()}`, tag:`S${n}`,
+      name:`Scenario ${n}`, status:"Draft",
+      methodology: null, expanded:true,
+      sentToOps:false, assignedOps:[],
+      sections: defaultSections(),
+    }]);
   };
 
   return (
@@ -1056,82 +1119,52 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
                 <VersionBadge status={activeVersion.status} />
               </div>
               <div className="flex items-center gap-4 text-[11px] text-[#9ca3af] [font-family:'Inter',Helvetica]">
-                <span>Updated {activeVersion.updatedAt}</span>
-                <span>·</span>
-                <span>{activeVersion.updatedBy}</span>
-                <span>·</span>
+                <span>Updated {activeVersion.updatedAt}</span><span>·</span>
+                <span>{activeVersion.updatedBy}</span><span>·</span>
                 <span>{scenarios.length} scenario{scenarios.length !== 1 ? "s" : ""}</span>
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap justify-end">
               {role === "ops" ? (
-                /* ── OPS actions ── */
                 <>
                   <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#ede9fe] border border-[#c4b5fd] text-[11px] [font-family:'Inter',Helvetica] text-[#5b21b6] font-medium">
                     <svg width="9" height="9" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="#7c3aed" strokeWidth="1.2"/><path d="M5 3v2.5M5 7h.01" stroke="#7c3aed" strokeWidth="1.2" strokeLinecap="round"/></svg>
                     Review Mode
                   </span>
-                  <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
-                    Return to Pre-sales
-                  </button>
+                  <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">Return to Pre-sales</button>
                   <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
                     <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M2 9l5 5L16 4" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
                     Submit Review
                   </button>
                 </>
               ) : (
-                /* ── PRE-SALES actions ── */
                 <>
-                  {/* Locked badge — shown when version is no longer a Draft */}
                   {activeVersion.status !== "Draft" && (
                     <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f8f9fb] border border-[#e5e7eb] text-[11px] [font-family:'Inter',Helvetica] text-[#6b7280]">
-                      <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
-                        <rect x="2" y="6" width="10" height="7" rx="1.5" stroke="#9ca3af" strokeWidth="1.2"/>
-                        <path d="M4.5 6V4a2.5 2.5 0 0 1 5 0v2" stroke="#9ca3af" strokeWidth="1.2" strokeLinecap="round"/>
-                      </svg>
+                      <svg width="11" height="11" viewBox="0 0 14 14" fill="none"><rect x="2" y="6" width="10" height="7" rx="1.5" stroke="#9ca3af" strokeWidth="1.2"/><path d="M4.5 6V4a2.5 2.5 0 0 1 5 0v2" stroke="#9ca3af" strokeWidth="1.2" strokeLinecap="round"/></svg>
                       Read-only
                     </span>
                   )}
-
-                  {/* Edit RFQ — Draft only */}
                   {activeVersion.status === "Draft" && (
-                    <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
-                      Edit RFQ
-                    </button>
+                    <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">Edit RFQ</button>
                   )}
-
-                  <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
-                    Duplicate Version
-                  </button>
-                  <button
-                    onClick={() => setShowVCModal(true)}
-                    className={`px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border transition-colors whitespace-nowrap ${
-                      activeVersion.status === "Changes Suggested"
-                        ? "bg-[#fffbeb] border-[#fcd34d] text-[#92400e] hover:bg-[#fef3c7]"
-                        : "bg-white border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb]"
-                    }`}>
+                  <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">Duplicate Version</button>
+                  <button onClick={() => setShowVCModal(true)}
+                    className={`px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border transition-colors whitespace-nowrap ${activeVersion.status==="Changes Suggested"?"bg-[#fffbeb] border-[#fcd34d] text-[#92400e] hover:bg-[#fef3c7]":"bg-white border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb]"}`}>
                     {activeVersion.status === "Changes Suggested"
-                      ? <span className="flex items-center gap-1.5">
-                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" className="flex-shrink-0"><circle cx="6" cy="6" r="5" stroke="#f59e0b" strokeWidth="1.2"/><path d="M6 4v2.5M6 8h.01" stroke="#f59e0b" strokeWidth="1.2" strokeLinecap="round"/></svg>
-                          View Changes
-                        </span>
+                      ? <span className="flex items-center gap-1.5"><svg width="10" height="10" viewBox="0 0 12 12" fill="none" className="flex-shrink-0"><circle cx="6" cy="6" r="5" stroke="#f59e0b" strokeWidth="1.2"/><path d="M6 4v2.5M6 8h.01" stroke="#f59e0b" strokeWidth="1.2" strokeLinecap="round"/></svg>View Changes</span>
                       : "View Changes"
                     }
                   </button>
-
                   <button onClick={() => navigate(`/rfp/${rfpId}/rfq/${activeVersionId}`)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors whitespace-nowrap">
                     Open Full View
                     <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
                   </button>
-
                   {activeVersion.status === "Draft" ? (
-                    <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
-                      Send to Ops
-                    </button>
+                    <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">Finalize Version</button>
                   ) : (
-                    <button onClick={addVersion}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
+                    <button onClick={addVersion} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
                       <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
                       Create New Version
                     </button>
@@ -1143,43 +1176,34 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
         </div>
 
         {role === "ops" ? (
-          /* ── OPS REVIEW WORKSPACE ── */
-          <RFQOpsView scenarios={scenarios} activeVersion={activeVersion} />
+          <RFQOpsView scenarios={scenarios as any} activeVersion={activeVersion} />
         ) : (
-          /* ── PRE-SALES WORKSPACE ── */
           <>
-            {/* Ops banner */}
+            {/* Changes Suggested banner */}
             {activeVersion.status === "Changes Suggested" && (
               <div className="flex items-center gap-3 p-3.5 bg-[#fffbeb] border border-[#fcd34d] rounded-xl">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className="flex-shrink-0">
-                  <circle cx="10" cy="10" r="9" stroke="#f59e0b" strokeWidth="1.5"/>
-                  <path d="M10 6v4M10 13h.01" stroke="#f59e0b" strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className="flex-shrink-0"><circle cx="10" cy="10" r="9" stroke="#f59e0b" strokeWidth="1.5"/><path d="M10 6v4M10 13h.01" stroke="#f59e0b" strokeWidth="1.5" strokeLinecap="round"/></svg>
                 <div className="flex-1 min-w-0">
                   <p className="[font-family:'Inter',Helvetica] font-semibold text-[#92400e] text-xs">Ops suggested changes on this version</p>
                   <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#b45309]">Review highlighted fields and accept or reject each change before creating a new version.</p>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <button onClick={() => setShowVCModal(true)}
-                    className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#fcd34d] text-[#92400e] hover:bg-[#fffbeb] transition-colors">
-                    View Changes
-                  </button>
-                  <button onClick={addVersion}
-                    className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-[#f59e0b] text-white hover:bg-[#d97706] transition-colors whitespace-nowrap">
-                    Accept All & Create v{versions.length + 1}
+                  <button onClick={() => setShowVCModal(true)} className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#fcd34d] text-[#92400e] hover:bg-[#fffbeb] transition-colors">View Changes</button>
+                  <button onClick={addVersion} className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-[#f59e0b] text-white hover:bg-[#d97706] transition-colors whitespace-nowrap">
+                    Accept All &amp; Create v{versions.length + 1}
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Scenarios */}
+            {/* Scenarios section */}
             <div>
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h3 className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Scenarios</h3>
                   <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] mt-0.5">Each scenario defines a distinct sample configuration.</p>
                 </div>
-                <button onClick={newScene}
+                <button onClick={newScenario}
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2e256a] hover:bg-[#231c58] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-semibold transition-colors">
                   <svg width="12" height="12" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
                   Create Scenario
@@ -1189,13 +1213,11 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
               {scenarios.length === 0 ? (
                 <div className="flex flex-col items-center py-16 text-center bg-white border border-[#e5e7eb] rounded-xl">
                   <div className="w-12 h-12 rounded-xl bg-[#f0ebff] flex items-center justify-center mb-3">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round">
-                      <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
-                    </svg>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
                   </div>
                   <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm mb-1">No scenarios yet</p>
-                  <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] max-w-xs mb-4">Create a scenario to define sample size, quotas, methodology, and components.</p>
-                  <button onClick={newScene}
+                  <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] max-w-xs mb-4">Create a scenario to start configuring audience, methodology, geography, and sample requirements.</p>
+                  <button onClick={newScenario}
                     className="flex items-center gap-2 px-4 py-2 bg-[#6100ff] hover:bg-[#4b00cc] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-medium transition-colors">
                     <svg width="12" height="12" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
                     Create Scenario
@@ -1203,16 +1225,16 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {scenarios.map((s) => (
+                  {scenarios.map(s => (
                     <ScenarioCard
                       key={s.id}
                       scenario={s}
-                      onToggle={() => toggle(s.id)}
-                      onMethodology={(m) => setMeth(s.id, m)}
-                      onAddComp={(t) => addComp(s.id, t)}
-                      onRemoveComp={(cid) => rmComp(s.id, cid)}
-                      onDuplicate={() => dupScene(s.id)}
-                      onDelete={() => delScene(s.id)}
+                      onToggle={() => toggleScenario(s.id)}
+                      onSectionToggle={type => toggleSection(s.id, type)}
+                      onSummaryChange={(type, summary) => updateSummary(s.id, type, summary)}
+                      onUpdateScenario={patch => updateScenario(s.id, patch)}
+                      onDuplicate={() => dupScenario(s.id)}
+                      onDelete={() => delScenario(s.id)}
                     />
                   ))}
                 </div>
@@ -1222,7 +1244,6 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
         )}
       </div>
 
-      {/* View Changes modal */}
       {showViewChanges && (
         <ViewChangesModal
           onClose={() => setShowVCModal(false)}
