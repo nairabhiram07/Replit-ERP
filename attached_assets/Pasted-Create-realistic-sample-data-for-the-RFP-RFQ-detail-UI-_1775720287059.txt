@@ -1,0 +1,250 @@
+Create realistic sample data for the RFP/RFQ detail UI using 3 real-world style bids.
+
+Goal:
+- Showcase how messy traditional bids are transformed into structured scenarios + components
+- Ensure all components (Audience, Eligibility, Methodology, LOI, Geography, Quotas, Sample, Timeline, Data Quality, Notes) are populated
+- Data should feel production-level, not placeholder
+
+-----------------------------------
+RFP 1: KSA Investment & Expansion Study
+-----------------------------------
+
+RFP Name:
+KSA Investment & Expansion Study
+
+Scenario 1: Core Study Design
+
+Audience / Target Groups:
+- Founders / Co-founders / C-level (CEO, COO, CFO)
+- Investors (VC, PE, Family Offices, SWFs, Asset Managers)
+- Ecosystem Enablers (Government, Accelerators, Legal, Consulting)
+
+Eligibility Criteria:
+- Must be involved in strategic / expansion / investment decisions
+- Company or organization must:
+  - Already operate in KSA OR
+  - Have seriously considered entering KSA
+
+Methodology:
+- Quantitative online survey
+
+LOI:
+- 12–15 minutes
+
+Geography:
+- KSA
+- MENA ex-KSA (UAE, Qatar, Kuwait, Bahrain, Oman, Turkey)
+- Europe (UK, France, Germany, Netherlands, Switzerland, Italy, Luxembourg)
+- North America (US, Canada)
+- APAC (Singapore, China, India, Japan, South Korea, Australia, New Zealand)
+
+Quota Builder:
+- Founders: ~40% (n≈200)
+- Investors: ~40% (n≈200)
+- Ecosystem Enablers: ~20% (n≈100)
+- KSA: ≥50% (n ≥ 250)
+- MENA ex-KSA: ≥10% (n ≥ 50)
+- North America: ≥10% (n ≥ 50)
+- APAC: ≥10% (n ≥ 50)
+- Europe: Flexible (remaining sample)
+
+Sample:
+- Total N = 500
+
+Timeline:
+- 15 business days
+
+Notes / Assumptions:
+- Overrepresentation of KSA required
+- Europe to absorb flexible quota
+- Respondents must have real or intended KSA engagement
+
+-----------------------------------
+RFP 2: B2B Physicians Study (Global)
+-----------------------------------
+
+RFP Name:
+Global Physicians Study – Rheumatology & Nephrology
+
+Scenario 1: US
+
+Audience:
+- Practicing physicians
+
+Eligibility:
+- Specialty:
+  - Rheumatology
+  - Nephrology
+- Must manage:
+  - Rheumatologists: >120 SLE patients/year
+  - Nephrologists: >85 LN patients/year
+- Must be familiar with:
+  - CAR-T therapies
+  - T-cell engager therapies
+- Practice setting:
+  - CoE / Academic OR Community
+
+Methodology:
+- B2B quantitative survey
+
+LOI:
+- 15 minutes
+
+Geography:
+- United States
+
+Quota Builder:
+- Total N = 160
+- Rheumatologists:
+  - CoE: 59
+  - Community: 59
+- Nephrologists:
+  - CoE: 21
+  - Community: 21
+
+Timeline:
+- 15 business days
+
+Data Quality:
+- Proprietary panels only
+- Attention checks enabled
+- Speeder removal (1/3 median LOI)
+- Straightlining checks
+- Language validation
+
+Notes:
+- High incidence expected challenges for nephrologists
+
+------------------
+
+Scenario 2: EU5
+
+Geography:
+- Germany, France, Spain, Italy, UK
+
+Quota Builder:
+- Total N = 80
+- Rheumatologists:
+  - CoE: 30
+  - Community: 30
+- Nephrologists:
+  - CoE: 10
+  - Community: 10
+
+Notes:
+- Moderate feasibility depending on country
+
+------------------
+
+Scenario 3: Japan
+
+Geography:
+- Japan
+
+Quota Builder:
+- Total N = 30
+- CoE ONLY:
+  - Rheumatologists: 20
+  - Nephrologists: 10
+
+Notes:
+- CoE restriction applies
+- Limited panel availability
+
+------------------
+
+Scenario 4: China
+
+Geography:
+- China
+
+Quota Builder:
+- Total N = 30
+- CoE ONLY:
+  - Rheumatologists: 20
+  - Nephrologists: 10
+
+Notes:
+- Strict feasibility constraints
+- Requires strong local panel
+
+-----------------------------------
+RFP 3: US Hotel Travelers Study (Conjoint)
+-----------------------------------
+
+RFP Name:
+US Hotel Traveler Behavior Study (Conjoint)
+
+Scenario 1: Main Study
+
+Audience:
+- Adults (18+)
+- Stayed in hotel in past 12 months
+- Decision-maker for booking
+
+Eligibility:
+- Hilton customers:
+  - Stayed at Hilton brand at least once
+- Non-Hilton customers
+
+Methodology:
+- Online survey
+- Conjoint design
+
+LOI:
+- 25 minutes
+
+Geography:
+- USA
+
+Quota Builder (HARD):
+- Total N = 2000
+- Hilton customers: 1600
+- Non-Hilton: 400
+- Minimum:
+  - Business travelers: ≥600
+  - Hilton Honors Gold/Diamond: ≥200
+  - 4–7 night stay: ≥300
+
+Soft Balancing:
+- Age:
+  - 18–34: ~20%
+  - 35–49: ~20%
+  - 50–64: ~20%
+  - 65+: ~20%
+- Region:
+  - Northeast: ~15%
+  - Midwest: ~18%
+  - South: ~27%
+  - West: ~20%
+- Income:
+  - Under $50k: ~10%
+  - $50k–$99k: ~25%
+  - $100k–$149k: ~20%
+  - $150k+: ~25%
+
+Timeline:
+- 10 business days
+
+Data Quality:
+- Proprietary panels only
+- Attention + incoherence checks
+- Speeder removal
+- Language validation
+
+Notes:
+- Conjoint increases complexity
+- High LOI impacts feasibility
+- Large sample size may create fielding risk
+
+-----------------------------------
+
+UX Expectations:
+- Each RFP should show multiple scenarios clearly
+- Each scenario should display components as accordion sections
+- Collapsed sections should show summary (e.g., "N=500 | KSA 50% | Founders 40%")
+- Quota Builder should support structured display (tables or grids)
+- Notes should be visible but secondary
+- Data should look realistic and usable for demos
+
+Ensure everything is rendered in the UI (not just JSON).

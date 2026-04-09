@@ -10,6 +10,17 @@ type ComponentType = "Audience" | "Incidence" | "Methodology" | "LOI" | "Geograp
 
 interface OpsUser { id: string; name: string; role: string; initials: string; color: string }
 interface ScenarioSection { expanded: boolean; summary: string }
+interface ScenarioSeed {
+  Methodology?:   { panelType?: string[]; devices?: string[] };
+  Audience?:      { target?: string; objective?: string };
+  Incidence?:     { ir?: string; criteria?: string };
+  LOI?:           { loiMin?: string; loiMax?: string; langs?: string[] };
+  Geography?:     { market?: string; sampleType?: string; breakdown?: string };
+  "Quota Builder"?: { rows?: QuotaBuilderRow[]; fileName?: string; uploadDate?: string };
+  Sample?:        { n?: string; ir?: string; oversample?: string };
+  Timeline?:      { days?: string; milestones?: string };
+  Feasibility?:   { availability?: string; issues?: string; notes?: string };
+}
 interface Scenario {
   id: string; tag: string; name: string; status: ScenarioStatus;
   methodology: Methodology;
@@ -17,6 +28,7 @@ interface Scenario {
   sentToOps: boolean;
   assignedOps: OpsUser[];
   sections: Record<ComponentType, ScenarioSection>;
+  seed?: ScenarioSeed;
 }
 interface RFQVersion {
   id: string; name: string; status: VersionStatus;
@@ -372,9 +384,9 @@ const QuotaBuilderModal = ({ rows, onClose }: { rows: QuotaBuilderRow[]; onClose
 );
 
 /* ─── Section field bodies ─── */
-const AudienceSection = ({ onChange }: { onChange: (s: string) => void }) => {
-  const [target, setTarget]     = useState("");
-  const [objective, setObj]     = useState("");
+const AudienceSection = ({ onChange, seed }: { onChange: (s: string) => void; seed?: ScenarioSeed["Audience"] }) => {
+  const [target, setTarget]     = useState(seed?.target ?? "");
+  const [objective, setObj]     = useState(seed?.objective ?? "");
   const [gender, setGender]     = useState<string[]>([]);
   const [ageFrom, setAgeFrom]   = useState("");
   const [ageTo, setAgeTo]       = useState("");
@@ -415,9 +427,9 @@ const AudienceSection = ({ onChange }: { onChange: (s: string) => void }) => {
   );
 };
 
-const IncidenceSection = ({ onChange }: { onChange: (s: string) => void }) => {
-  const [ir, setIr]             = useState("");
-  const [criteria, setCriteria] = useState("");
+const IncidenceSection = ({ onChange, seed }: { onChange: (s: string) => void; seed?: ScenarioSeed["Incidence"] }) => {
+  const [ir, setIr]             = useState(seed?.ir ?? "");
+  const [criteria, setCriteria] = useState(seed?.criteria ?? "");
   const [logic, setLogic]       = useState("");
   const update = (v: string) => { setIr(v); onChange(v ? `IR: ${v}%` : "—"); };
   return (
@@ -444,10 +456,10 @@ const IncidenceSection = ({ onChange }: { onChange: (s: string) => void }) => {
   );
 };
 
-const MethodologySection = ({ defaultMethodology, onChange }: { defaultMethodology: Methodology; onChange: (s: string) => void }) => {
+const MethodologySection = ({ defaultMethodology, onChange, seed }: { defaultMethodology: Methodology; onChange: (s: string) => void; seed?: ScenarioSeed["Methodology"] }) => {
   const [method, setMethod]     = useState<Methodology>(defaultMethodology);
-  const [panelType, setPanelType] = useState<string[]>(["B2B"]);
-  const [devices, setDevices]   = useState<string[]>(["Web"]);
+  const [panelType, setPanelType] = useState<string[]>(seed?.panelType ?? ["B2B"]);
+  const [devices, setDevices]   = useState<string[]>(seed?.devices ?? ["Web"]);
   const togglePanel  = (p: string) => setPanelType(prev => prev.includes(p) ? prev.filter(x=>x!==p) : [...prev, p]);
   const toggleDevice = (d: string) => setDevices(prev => prev.includes(d) ? prev.filter(x=>x!==d) : [...prev, d]);
   const select = (m: Methodology) => { setMethod(m === method ? null : m); onChange(m ?? "—"); };
@@ -495,11 +507,11 @@ const MethodologySection = ({ defaultMethodology, onChange }: { defaultMethodolo
   );
 };
 
-const LOISection = ({ onChange }: { onChange: (s: string) => void }) => {
-  const [loiMin, setMin]   = useState("");
-  const [loiMax, setMax]   = useState("");
+const LOISection = ({ onChange, seed }: { onChange: (s: string) => void; seed?: ScenarioSeed["LOI"] }) => {
+  const [loiMin, setMin]   = useState(seed?.loiMin ?? "");
+  const [loiMax, setMax]   = useState(seed?.loiMax ?? "");
   const [qCount, setQ]     = useState("");
-  const [langs, setLangs]  = useState<string[]>(["English"]);
+  const [langs, setLangs]  = useState<string[]>(seed?.langs ?? ["English"]);
   const LANGUAGES = ["English","French","German","Spanish","Italian","Portuguese","Arabic","Chinese","Japanese","Korean"];
   const toggleLang = (l: string) => setLangs(prev => prev.includes(l) ? prev.filter(x=>x!==l) : [...prev, l]);
   const update = (min: string, max: string) => {
@@ -538,10 +550,10 @@ const LOISection = ({ onChange }: { onChange: (s: string) => void }) => {
 };
 
 const SAMPLE_TYPES = ["N-Size","Panel","Matched Sample","Syndicated"];
-const GeographySection = ({ onChange }: { onChange: (s: string) => void }) => {
-  const [market, setMarket]         = useState("");
-  const [sampleType, setSampleType] = useState("Panel");
-  const [breakdown, setBreakdown]   = useState("");
+const GeographySection = ({ onChange, seed }: { onChange: (s: string) => void; seed?: ScenarioSeed["Geography"] }) => {
+  const [market, setMarket]         = useState(seed?.market ?? "");
+  const [sampleType, setSampleType] = useState(seed?.sampleType ?? "Panel");
+  const [breakdown, setBreakdown]   = useState(seed?.breakdown ?? "");
   const update = (m: string) => { setMarket(m); onChange(m || "—"); };
   return (
     <div className="space-y-4">
@@ -567,11 +579,11 @@ const GeographySection = ({ onChange }: { onChange: (s: string) => void }) => {
   );
 };
 
-const QuotaBuilderSection = ({ onChange }: { onChange: (s: string) => void }) => {
-  const [rows, setRows]           = useState<QuotaBuilderRow[]>(QUOTA_BUILDER_ROWS);
+const QuotaBuilderSection = ({ onChange, seed }: { onChange: (s: string) => void; seed?: ScenarioSeed["Quota Builder"] }) => {
+  const [rows, setRows]           = useState<QuotaBuilderRow[]>(seed?.rows ?? QUOTA_BUILDER_ROWS);
   const [showModal, setShowModal] = useState(false);
-  const [fileName, setFileName]   = useState("quota_builder_v1.xlsx");
-  const [uploadDate, setUploadDate] = useState("Mar 22, 2024");
+  const [fileName, setFileName]   = useState(seed?.fileName ?? "quota_builder_v1.xlsx");
+  const [uploadDate, setUploadDate] = useState(seed?.uploadDate ?? "Mar 22, 2024");
   const uploadRef = useRef<HTMLInputElement>(null);
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -624,10 +636,10 @@ const QuotaBuilderSection = ({ onChange }: { onChange: (s: string) => void }) =>
   );
 };
 
-const SampleSection = ({ onChange }: { onChange: (s: string) => void }) => {
-  const [n, setN]           = useState("");
-  const [oversample, setOs] = useState("");
-  const [ir, setIr]         = useState("");
+const SampleSection = ({ onChange, seed }: { onChange: (s: string) => void; seed?: ScenarioSeed["Sample"] }) => {
+  const [n, setN]           = useState(seed?.n ?? "");
+  const [oversample, setOs] = useState(seed?.oversample ?? "");
+  const [ir, setIr]         = useState(seed?.ir ?? "");
   const update = (v: string) => { setN(v); onChange(v ? `n = ${v} completes` : "—"); };
   const effort = n && ir ? Math.round(parseFloat(n) / (parseFloat(ir) / 100)) : null;
   return (
@@ -657,10 +669,10 @@ const SampleSection = ({ onChange }: { onChange: (s: string) => void }) => {
   );
 };
 
-const TimelineSection = ({ onChange }: { onChange: (s: string) => void }) => {
+const TimelineSection = ({ onChange, seed }: { onChange: (s: string) => void; seed?: ScenarioSeed["Timeline"] }) => {
   const [start, setStart]       = useState("");
   const [end, setEnd]           = useState("");
-  const [milestones, setMiles]  = useState("");
+  const [milestones, setMiles]  = useState(seed?.milestones ?? "");
   const update = (s: string, e: string) => {
     setStart(s); setEnd(e);
     onChange(s && e ? `${s} → ${e}` : s ? `From ${s}` : "—");
@@ -694,10 +706,10 @@ const TimelineSection = ({ onChange }: { onChange: (s: string) => void }) => {
   );
 };
 
-const FeasibilitySection = ({ onChange }: { onChange: (s: string) => void }) => {
-  const [avail, setAvail] = useState("");
-  const [issues, setIssues] = useState("");
-  const [notes, setNotes] = useState("");
+const FeasibilitySection = ({ onChange, seed }: { onChange: (s: string) => void; seed?: ScenarioSeed["Feasibility"] }) => {
+  const [avail, setAvail] = useState(seed?.availability ?? "");
+  const [issues, setIssues] = useState(seed?.issues ?? "");
+  const [notes, setNotes] = useState(seed?.notes ?? "");
   return (
     <div className="space-y-4">
       <div>
@@ -718,13 +730,14 @@ const FeasibilitySection = ({ onChange }: { onChange: (s: string) => void }) => 
 
 /* ─── Component Accordion ─── */
 const ComponentAccordion = ({
-  type, section, onToggle, onSummaryChange, methodology,
+  type, section, onToggle, onSummaryChange, methodology, seed,
 }: {
   type: ComponentType;
   section: ScenarioSection;
   onToggle: () => void;
   onSummaryChange: (s: string) => void;
   methodology: Methodology;
+  seed?: ScenarioSeed;
 }) => {
   const meta      = compMeta[type];
   const complete  = !!section.summary && section.summary !== "—";
@@ -757,15 +770,15 @@ const ComponentAccordion = ({
 
       {section.expanded && (
         <div className="px-4 py-4 border-t border-[#f0f0f3]">
-          {type === "Audience"     && <AudienceSection onChange={onSummaryChange} />}
-          {type === "Incidence"    && <IncidenceSection onChange={onSummaryChange} />}
-          {type === "Methodology"  && <MethodologySection defaultMethodology={methodology} onChange={onSummaryChange} />}
-          {type === "LOI"          && <LOISection onChange={onSummaryChange} />}
-          {type === "Geography"    && <GeographySection onChange={onSummaryChange} />}
-          {type === "Quota Builder"&& <QuotaBuilderSection onChange={onSummaryChange} />}
-          {type === "Sample"       && <SampleSection onChange={onSummaryChange} />}
-          {type === "Timeline"     && <TimelineSection onChange={onSummaryChange} />}
-          {type === "Feasibility"  && <FeasibilitySection onChange={onSummaryChange} />}
+          {type === "Audience"     && <AudienceSection      onChange={onSummaryChange} seed={seed?.Audience} />}
+          {type === "Incidence"    && <IncidenceSection     onChange={onSummaryChange} seed={seed?.Incidence} />}
+          {type === "Methodology"  && <MethodologySection   defaultMethodology={methodology} onChange={onSummaryChange} seed={seed?.Methodology} />}
+          {type === "LOI"          && <LOISection           onChange={onSummaryChange} seed={seed?.LOI} />}
+          {type === "Geography"    && <GeographySection     onChange={onSummaryChange} seed={seed?.Geography} />}
+          {type === "Quota Builder"&& <QuotaBuilderSection  onChange={onSummaryChange} seed={seed?.["Quota Builder"]} />}
+          {type === "Sample"       && <SampleSection        onChange={onSummaryChange} seed={seed?.Sample} />}
+          {type === "Timeline"     && <TimelineSection      onChange={onSummaryChange} seed={seed?.Timeline} />}
+          {type === "Feasibility"  && <FeasibilitySection   onChange={onSummaryChange} seed={seed?.Feasibility} />}
         </div>
       )}
     </div>
@@ -987,6 +1000,7 @@ const ScenarioCard = ({
               methodology={scenario.methodology}
               onToggle={() => onSectionToggle(type)}
               onSummaryChange={s => onSummaryChange(type, s)}
+              seed={scenario.seed}
             />
           ))}
         </div>
@@ -1043,6 +1057,226 @@ const VersionPanel = ({
   </div>
 );
 
+/* ─── Per-RFP scenario seed data ─── */
+const KSA_QUOTA_ROWS: QuotaBuilderRow[] = [
+  { group:"Audience",  category:"Founders / Co-founders / C-level (CEO, COO, CFO)",             split:"~40%",     feasible:200, cpi:58 },
+  { group:"Audience",  category:"Investors (VC, PE, Family Offices, SWF, Asset Managers)",       split:"~40%",     feasible:200, cpi:65 },
+  { group:"Audience",  category:"Ecosystem Enablers (Gov, Accelerators, Legal, Consulting)",     split:"~20%",     feasible:100, cpi:52 },
+  { group:"Geography", category:"KSA",                                                           split:"≥50%",     feasible:250, cpi:55 },
+  { group:"Geography", category:"MENA ex-KSA (UAE, Qatar, Kuwait, Bahrain, Oman, Turkey)",       split:"≥10%",     feasible:50,  cpi:50 },
+  { group:"Geography", category:"North America (US, Canada)",                                    split:"≥10%",     feasible:50,  cpi:48 },
+  { group:"Geography", category:"APAC (SG, CN, IN, JP, KR, AU, NZ)",                            split:"≥10%",     feasible:50,  cpi:52 },
+  { group:"Geography", category:"Europe (UK, FR, DE, NL, CH, IT, LU)",                          split:"Flexible", feasible:150, cpi:45 },
+];
+
+const PHYS_US_ROWS: QuotaBuilderRow[] = [
+  { group:"Rheumatology", category:"CoE / Academic",  split:"Fixed",  feasible:59,  cpi:120 },
+  { group:"Rheumatology", category:"Community",        split:"Fixed",  feasible:59,  cpi:95  },
+  { group:"Nephrology",   category:"CoE / Academic",  split:"Fixed",  feasible:21,  cpi:140 },
+  { group:"Nephrology",   category:"Community",        split:"Fixed",  feasible:21,  cpi:110 },
+];
+const PHYS_EU5_ROWS: QuotaBuilderRow[] = [
+  { group:"Rheumatology", category:"CoE / Academic",  split:"Fixed",  feasible:30,  cpi:130 },
+  { group:"Rheumatology", category:"Community",        split:"Fixed",  feasible:30,  cpi:105 },
+  { group:"Nephrology",   category:"CoE / Academic",  split:"Fixed",  feasible:10,  cpi:155 },
+  { group:"Nephrology",   category:"Community",        split:"Fixed",  feasible:10,  cpi:120 },
+];
+const PHYS_JP_ROWS: QuotaBuilderRow[] = [
+  { group:"Rheumatology", category:"CoE Only",         split:"Fixed",  feasible:20,  cpi:175 },
+  { group:"Nephrology",   category:"CoE Only",          split:"Fixed",  feasible:10,  cpi:200 },
+];
+const PHYS_CN_ROWS: QuotaBuilderRow[] = [
+  { group:"Rheumatology", category:"CoE Only",         split:"Fixed",  feasible:20,  cpi:180 },
+  { group:"Nephrology",   category:"CoE Only",          split:"Fixed",  feasible:10,  cpi:210 },
+];
+
+const HOTEL_QUOTA_ROWS: QuotaBuilderRow[] = [
+  { group:"Brand Split",  category:"Hilton Customers",                  split:"80%",   feasible:1600, cpi:18 },
+  { group:"Brand Split",  category:"Non-Hilton Customers",              split:"20%",   feasible:400,  cpi:20 },
+  { group:"Hard Quota",   category:"Business Travelers",                split:"≥30%",  feasible:600,  cpi:22 },
+  { group:"Hard Quota",   category:"Hilton Honors Gold / Diamond",      split:"≥10%",  feasible:200,  cpi:25 },
+  { group:"Hard Quota",   category:"Stay Duration: 4–7 nights",         split:"≥15%",  feasible:300,  cpi:20 },
+  { group:"Age",          category:"18–34",                             split:"~20%",  feasible:400,  cpi:18 },
+  { group:"Age",          category:"35–49",                             split:"~20%",  feasible:400,  cpi:18 },
+  { group:"Age",          category:"50–64",                             split:"~20%",  feasible:400,  cpi:19 },
+  { group:"Age",          category:"65+",                               split:"~20%",  feasible:400,  cpi:20 },
+  { group:"Region",       category:"Northeast",                         split:"~15%",  feasible:300,  cpi:19 },
+  { group:"Region",       category:"Midwest",                           split:"~18%",  feasible:360,  cpi:18 },
+  { group:"Region",       category:"South",                             split:"~27%",  feasible:540,  cpi:17 },
+  { group:"Region",       category:"West",                              split:"~20%",  feasible:400,  cpi:19 },
+  { group:"Income",       category:"Under $50k",                        split:"~10%",  feasible:200,  cpi:16 },
+  { group:"Income",       category:"$50k–$99k",                         split:"~25%",  feasible:500,  cpi:18 },
+  { group:"Income",       category:"$100k–$149k",                       split:"~20%",  feasible:400,  cpi:20 },
+  { group:"Income",       category:"$150k+",                            split:"~25%",  feasible:500,  cpi:22 },
+];
+
+const RFP_SCENARIOS_MAP: Record<string, Scenario[]> = {
+  "RFP-2025-101": [
+    {
+      id:"s1", tag:"S1", name:"Core Study Design — KSA Investment & Expansion",
+      status:"Draft", methodology:"CAWI", expanded:true, sentToOps:false, assignedOps:[],
+      seed: {
+        Methodology:   { panelType:["B2B"], devices:["Web"] },
+        Audience:      { target:"Founders / C-level · Investors (VC, PE, SWF, AM) · Ecosystem Enablers", objective:"Quantify expansion intent and barriers toward Saudi Arabia across 5 geographies." },
+        Incidence:     { ir:"20", criteria:"Must have made or seriously considered a KSA investment or expansion decision. Company/org must already operate in KSA OR have actively evaluated KSA entry." },
+        LOI:           { loiMin:"12", loiMax:"15", langs:["English","Arabic"] },
+        Geography:     { market:"KSA, UAE, Qatar, UK, France, Germany, US, Canada, Singapore, Japan", breakdown:"KSA ≥50% · MENA ex-KSA ≥10% · North America ≥10% · APAC ≥10% · Europe flexible" },
+        "Quota Builder":{ rows:KSA_QUOTA_ROWS, fileName:"ksa_quota_grid_v1.xlsx", uploadDate:"Apr 9, 2025" },
+        Sample:        { n:"500", ir:"20", oversample:"10" },
+        Timeline:      { days:"15 business days", milestones:"Day 1: Soft launch · Day 5: Mid-check (target 200) · Day 12: Final push · Day 15: Close + data export" },
+        Feasibility:   { availability:"Good depth in MENA and North America. APAC markets (JP, KR) may require panel extension.", issues:"KSA panel may need local partner. Investor/PE sub-segment is inherently low-incidence.", notes:"Overrepresentation of KSA (≥50%) is a hard requirement. Europe quota absorbs any flexible remainder." },
+      },
+      sections: seededSections({
+        "Methodology":   "CAWI · B2B Panel · Web",
+        "Audience":      "Founders / C-level · Investors · Ecosystem Enablers",
+        "Incidence":     "IR: ~20%",
+        "LOI":           "12–15 min · EN + AR",
+        "Geography":     "KSA, MENA, Europe, North America, APAC (20+ markets)",
+        "Quota Builder": "8 rows · KSA ≥250 · Founders ≈200 · Investors ≈200",
+        "Sample":        "n = 500 total",
+        "Timeline":      "15 business days",
+        "Feasibility":   "Good depth in MENA; APAC may need extension",
+      }),
+    },
+  ],
+
+  "RFP-2025-102": [
+    {
+      id:"s1", tag:"S1", name:"US — Rheumatology & Nephrology",
+      status:"Draft", methodology:"CAWI", expanded:true, sentToOps:false, assignedOps:[],
+      seed: {
+        Methodology:   { panelType:["Healthcare"], devices:["Web"] },
+        Audience:      { target:"Practicing Physicians — Rheumatology & Nephrology", objective:"Assess treatment patterns, awareness & market positioning for CAR-T and T-cell engager therapies." },
+        Incidence:     { ir:"12", criteria:"Rheumatologists managing >120 SLE patients/year OR Nephrologists managing >85 LN patients/year. Must be familiar with CAR-T or T-cell engager therapies. CoE/Academic OR Community practice." },
+        LOI:           { loiMin:"15", loiMax:"15", langs:["English"] },
+        Geography:     { market:"United States", sampleType:"Panel", breakdown:"Proprietary panels only. No river sampling." },
+        "Quota Builder":{ rows:PHYS_US_ROWS, fileName:"physicians_us_quota_v1.xlsx", uploadDate:"Apr 8, 2025" },
+        Sample:        { n:"160", ir:"12", oversample:"15" },
+        Timeline:      { days:"15 business days", milestones:"Day 1: Soft launch · Day 7: Mid-check (target 80) · Day 12: Final push · Day 15: Close" },
+        Feasibility:   { availability:"Good supply for Rheumatologists. Nephrologists will be challenging due to specialty volume requirements.", issues:"Nefrologist sub-segment (>85 LN patients/yr) will drive longest fielding. Proprietary-only requirement restricts supply.", notes:"Attention checks + speeder removal (< 1/3 median LOI) mandatory. Straightlining flag required." },
+      },
+      sections: seededSections({
+        "Methodology":   "CAWI · Healthcare Panel · Web",
+        "Audience":      "Rheumatologists & Nephrologists — US",
+        "Incidence":     "IR: ~12%",
+        "LOI":           "15–15 min",
+        "Geography":     "United States",
+        "Quota Builder": "4 rows · Rheum 118 · Neph 42",
+        "Sample":        "n = 160 completes",
+        "Timeline":      "15 business days",
+        "Feasibility":   "Nephrology supply will be challenging",
+      }),
+    },
+    {
+      id:"s2", tag:"S2", name:"EU5 — Rheumatology & Nephrology",
+      status:"Draft", methodology:"CAWI", expanded:false, sentToOps:false, assignedOps:[],
+      seed: {
+        Methodology:   { panelType:["Healthcare"], devices:["Web"] },
+        Audience:      { target:"Practicing Physicians — Rheumatology & Nephrology", objective:"EU5 physician sentiment on CAR-T and T-cell engager therapies." },
+        Incidence:     { ir:"10", criteria:"Same eligibility as US: SLE/LN volume criteria + CAR-T/T-cell engager familiarity." },
+        LOI:           { loiMin:"15", loiMax:"15", langs:["English","German","French","Spanish","Italian"] },
+        Geography:     { market:"Germany, France, Spain, Italy, UK", sampleType:"Panel", breakdown:"~20 completes per country per specialty setting." },
+        "Quota Builder":{ rows:PHYS_EU5_ROWS, fileName:"physicians_eu5_quota_v1.xlsx", uploadDate:"Apr 8, 2025" },
+        Sample:        { n:"80", ir:"10", oversample:"15" },
+        Timeline:      { days:"15 business days", milestones:"Day 1: Soft launch · Day 7: Mid-check · Day 15: Close" },
+        Feasibility:   { availability:"Moderate. France and Germany have good supply; Spain and Italy may require extension.", issues:"Multi-language programming will add cost and time. UK post-Brexit panel access fine.", notes:"Language validation required for all non-English markets." },
+      },
+      sections: seededSections({
+        "Methodology":   "CAWI · Healthcare Panel · Web",
+        "Audience":      "Rheumatologists & Nephrologists — EU5",
+        "Incidence":     "IR: ~10%",
+        "LOI":           "15–15 min · 5 languages",
+        "Geography":     "DE, FR, ES, IT, UK",
+        "Quota Builder": "4 rows · Rheum 60 · Neph 20",
+        "Sample":        "n = 80 completes",
+        "Timeline":      "15 business days",
+        "Feasibility":   "Moderate — Spain/Italy may need extension",
+      }),
+    },
+    {
+      id:"s3", tag:"S3", name:"Japan — Rheumatology & Nephrology (CoE Only)",
+      status:"Draft", methodology:"CAWI", expanded:false, sentToOps:false, assignedOps:[],
+      seed: {
+        Methodology:   { panelType:["Healthcare"], devices:["Web"] },
+        Audience:      { target:"Practicing Physicians — Rheumatology & Nephrology (CoE Only)", objective:"Japan CoE physician landscape for CAR-T and T-cell engager therapies." },
+        Incidence:     { ir:"8", criteria:"Same eligibility as US. CoE/Academic setting ONLY. No community physicians." },
+        LOI:           { loiMin:"15", loiMax:"15", langs:["Japanese"] },
+        Geography:     { market:"Japan", sampleType:"Panel", breakdown:"CoE institutions only (national cancer centers, university hospitals)." },
+        "Quota Builder":{ rows:PHYS_JP_ROWS, fileName:"physicians_japan_quota_v1.xlsx", uploadDate:"Apr 8, 2025" },
+        Sample:        { n:"30", ir:"8", oversample:"20" },
+        Timeline:      { days:"15 business days", milestones:"Day 1: Soft launch · Day 15: Close" },
+        Feasibility:   { availability:"Limited. Japan CoE panel access requires strong local partner.", issues:"CoE-only restriction significantly limits panel pool. Japanese-language survey programming required.", notes:"Local panel partner mandatory. Consider extending to 18 business days if needed." },
+      },
+      sections: seededSections({
+        "Methodology":   "CAWI · Healthcare Panel · Web",
+        "Audience":      "Rheumatologists & Nephrologists — Japan CoE",
+        "Incidence":     "IR: ~8%",
+        "LOI":           "15–15 min · Japanese",
+        "Geography":     "Japan (CoE institutions only)",
+        "Quota Builder": "2 rows · Rheum 20 · Neph 10",
+        "Sample":        "n = 30 completes",
+        "Timeline":      "15 business days",
+        "Feasibility":   "Limited panel — local partner required",
+      }),
+    },
+    {
+      id:"s4", tag:"S4", name:"China — Rheumatology & Nephrology (CoE Only)",
+      status:"Draft", methodology:"CAWI", expanded:false, sentToOps:false, assignedOps:[],
+      seed: {
+        Methodology:   { panelType:["Healthcare"], devices:["Web"] },
+        Audience:      { target:"Practicing Physicians — Rheumatology & Nephrology (CoE Only)", objective:"China CoE physician landscape for CAR-T and T-cell engager therapies." },
+        Incidence:     { ir:"7", criteria:"Same eligibility as US. CoE/Academic setting ONLY. Tier-1 and Tier-2 city hospitals." },
+        LOI:           { loiMin:"15", loiMax:"15", langs:["Chinese"] },
+        Geography:     { market:"China", sampleType:"Panel", breakdown:"Tier-1 cities (Beijing, Shanghai, Guangzhou) + Tier-2 hospitals." },
+        "Quota Builder":{ rows:PHYS_CN_ROWS, fileName:"physicians_china_quota_v1.xlsx", uploadDate:"Apr 8, 2025" },
+        Sample:        { n:"30", ir:"7", oversample:"20" },
+        Timeline:      { days:"15 business days", milestones:"Day 1: Soft launch · Day 15: Close" },
+        Feasibility:   { availability:"Strict. China requires a local licensed panel partner (PIPL compliance).", issues:"CAR-T familiarity criteria may be very restrictive in China where access is limited. Verify with local partner.", notes:"PIPL data compliance required. Survey must be hosted on China-compliant infrastructure." },
+      },
+      sections: seededSections({
+        "Methodology":   "CAWI · Healthcare Panel · Web",
+        "Audience":      "Rheumatologists & Nephrologists — China CoE",
+        "Incidence":     "IR: ~7%",
+        "LOI":           "15–15 min · Mandarin",
+        "Geography":     "China (CoE Tier-1 & Tier-2 hospitals)",
+        "Quota Builder": "2 rows · Rheum 20 · Neph 10",
+        "Sample":        "n = 30 completes",
+        "Timeline":      "15 business days",
+        "Feasibility":   "Strict — PIPL compliance + local partner",
+      }),
+    },
+  ],
+
+  "RFP-2025-103": [
+    {
+      id:"s1", tag:"S1", name:"Main Study — US Hotel Traveler Behavior (Conjoint)",
+      status:"Draft", methodology:"CAWI", expanded:true, sentToOps:false, assignedOps:[],
+      seed: {
+        Methodology:   { panelType:["B2C"], devices:["Web","Mobile"] },
+        Audience:      { target:"US Adults 18+, stayed in hotel in past 12 months, primary booking decision-maker", objective:"Understand hotel booking drivers, WTP, and conjoint-based preference modelling for Hilton vs. competitive set." },
+        Incidence:     { ir:"45", criteria:"Must have stayed in a hotel (any brand) in past 12 months. Must be primary or joint decision-maker for hotel bookings. Hilton quota: must have stayed at a Hilton brand property at least once." },
+        LOI:           { loiMin:"25", loiMax:"25", langs:["English"] },
+        Geography:     { market:"United States", sampleType:"Panel", breakdown:"Northeast ~15% · Midwest ~18% · South ~27% · West ~20%" },
+        "Quota Builder":{ rows:HOTEL_QUOTA_ROWS, fileName:"hotel_traveler_quota_v2.xlsx", uploadDate:"Apr 9, 2025" },
+        Sample:        { n:"2000", ir:"45", oversample:"12" },
+        Timeline:      { days:"10 business days", milestones:"Day 1: Soft launch (Hilton panel first) · Day 3: Non-Hilton open · Day 7: Mid-check (target 1200) · Day 10: Close + DQ flag review" },
+        Feasibility:   { availability:"Good B2C supply in US. Hilton sub-panel should be sourced via loyalty program list if possible.", issues:"25-min LOI is high for B2C and will impact dropout rate and CPI. Large N (2,000) with Hard quotas creates fielding risk.", notes:"Proprietary panels only. Attention + incoherence checks mandatory. Speeder removal (< 5 min). Conjoint block randomisation must be verified pre-launch." },
+      },
+      sections: seededSections({
+        "Methodology":   "CAWI · B2C Panel · Web + Mobile",
+        "Audience":      "US Adults 18+ · Hotel stayers · Booking decision-maker",
+        "Incidence":     "IR: ~45%",
+        "LOI":           "25–25 min",
+        "Geography":     "United States (4 regions balanced)",
+        "Quota Builder": "17 rows · Hilton 1600 · Non-Hilton 400",
+        "Sample":        "n = 2000 completes",
+        "Timeline":      "10 business days",
+        "Feasibility":   "High LOI + large N = fielding risk",
+      }),
+    },
+  ],
+};
+
 /* ─── Main exported component ─── */
 export type AppRole = "pre-sales" | "ops";
 
@@ -1050,7 +1284,7 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
   const [, navigate] = useLocation();
   const [versions, setVersions]          = useState<RFQVersion[]>(initVersions);
   const [activeVersionId, setActive]     = useState("v2");
-  const [scenarios, setScenarios]        = useState<Scenario[]>(initScenarios);
+  const [scenarios, setScenarios]        = useState<Scenario[]>(RFP_SCENARIOS_MAP[rfpId] ?? initScenarios);
   const [showViewChanges, setShowVCModal] = useState(false);
 
   const activeVersion = versions.find(v => v.id === activeVersionId)!;
