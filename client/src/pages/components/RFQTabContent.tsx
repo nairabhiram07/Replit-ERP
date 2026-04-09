@@ -33,9 +33,9 @@ const OPS_USERS: OpsUser[] = [
 
 /* ─── Default section state factory ─── */
 const defaultSections = (): Record<ComponentType, ScenarioSection> => ({
-  "Audience":     { expanded: true,  summary: "" },
+  "Methodology":  { expanded: true,  summary: "" },
+  "Audience":     { expanded: false, summary: "" },
   "Incidence":    { expanded: false, summary: "" },
-  "Methodology":  { expanded: false, summary: "" },
   "LOI":          { expanded: false, summary: "" },
   "Geography":    { expanded: false, summary: "" },
   "Quota Builder":{ expanded: false, summary: "" },
@@ -89,7 +89,7 @@ const initScenarios: Scenario[] = [
 
 /* ─── Ordered component list ─── */
 const ALL_COMP_TYPES: ComponentType[] = [
-  "Audience","Incidence","Methodology","LOI","Geography","Quota Builder","Sample","Timeline","Feasibility",
+  "Methodology","Audience","Incidence","LOI","Geography","Quota Builder","Sample","Timeline","Feasibility",
 ];
 
 const compMeta: Record<ComponentType, { icon: string; label: string; placeholder: string }> = {
