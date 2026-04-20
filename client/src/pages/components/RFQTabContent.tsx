@@ -339,8 +339,8 @@ const downloadCSV = (rows: QuotaBuilderRow[], filename: string) => {
 };
 
 const QuotaBuilderModal = ({ rows, onClose }: { rows: QuotaBuilderRow[]; onClose: () => void }) => (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
-    <div className="bg-white rounded-2xl shadow-2xl w-[680px] max-h-[80vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-6" onClick={onClose}>
+    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between px-5 py-4 border-b border-[#e5e7eb] flex-shrink-0">
         <div>
           <p className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm">Quota Builder</p>
@@ -384,14 +384,87 @@ const QuotaBuilderModal = ({ rows, onClose }: { rows: QuotaBuilderRow[]; onClose
 );
 
 /* ─── Section field bodies ─── */
+/* ─── Reusable multi-select dropdown with chips ─── */
+const GENDER_OPTIONS = ["All Genders","Male","Female","Non-binary","Other / Prefer not to say"];
+const COMMON_COUNTRIES = [
+  "United States","United Kingdom","Germany","France","Italy","Spain","Japan","China","South Korea","Australia",
+  "Canada","Brazil","India","Singapore","Saudi Arabia","UAE","Netherlands","Sweden","Switzerland","Belgium",
+  "Poland","Turkey","Mexico","South Africa","Indonesia","Malaysia","Thailand","Vietnam","Argentina","Chile",
+  "Norway","Denmark","Finland","Austria","Israel","Egypt","Nigeria","Kenya","Qatar","Kuwait","Bahrain","Oman",
+  "New Zealand","Hong Kong","Taiwan","Pakistan","Bangladesh","Philippines","Czech Republic","Hungary","Romania",
+  "Greece","Portugal","Ireland","Ukraine","Kazakhstan","Morocco","Tunisia","Ethiopia","Ghana","Tanzania",
+];
+
+const MultiSelectChips = ({
+  label, placeholder, options, selected, onToggle,
+}: {
+  label: string; placeholder: string; options: string[];
+  selected: string[]; onToggle: (v: string) => void;
+}) => {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const filtered = options.filter(o => o.toLowerCase().includes(search.toLowerCase()) && !selected.includes(o));
+  return (
+    <div className="space-y-2">
+      <FieldLabel>{label}</FieldLabel>
+      {selected.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {selected.map(s => (
+            <span key={s} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f0ebff] border border-[#c4b5fd] text-[11px] font-medium text-[#6100ff] [font-family:'Inter',Helvetica]">
+              {s}
+              <button onClick={() => onToggle(s)} className="ml-0.5 text-[#a78bfa] hover:text-[#6100ff]">
+                <svg width="8" height="8" viewBox="0 0 10 10" fill="none"><path d="M2 2l6 6M8 2L2 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="relative">
+        <button type="button" onClick={() => setOpen(x => !x)}
+          className={`w-full flex items-center justify-between px-3 py-2 border rounded-lg text-sm [font-family:'Inter',Helvetica] text-left transition-colors bg-white ${open?"border-[#6100ff]":"border-[#dcdfe6] hover:border-[#6100ff]"}`}>
+          <span className={selected.length > 0 ? "text-[#111]" : "text-[#bfc4cc]"}>
+            {selected.length > 0 ? `${selected.length} selected` : placeholder}
+          </span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className={`flex-shrink-0 text-[#9ca3af] transition-transform ${open?"rotate-180":""}`}>
+            <path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+        {open && (
+          <>
+            <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+            <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-white border border-[#dcdfe6] rounded-xl shadow-xl overflow-hidden">
+              <div className="p-2 border-b border-[#f0f2f5]">
+                <input autoFocus type="text" value={search} onChange={e => setSearch(e.target.value)} onClick={e => e.stopPropagation()}
+                  className="w-full px-2.5 py-1.5 border border-[#dcdfe6] rounded-lg text-xs [font-family:'Inter',Helvetica] focus:outline-none focus:border-[#6100ff] placeholder-[#bfc4cc]"
+                  placeholder="Search…" />
+              </div>
+              <div className="max-h-[180px] overflow-y-auto py-1">
+                {filtered.length === 0
+                  ? <p className="px-3 py-2 text-xs text-[#9ca3af] [font-family:'Inter',Helvetica]">No results</p>
+                  : filtered.map(o => (
+                    <button key={o} type="button" onClick={() => { onToggle(o); setSearch(""); }}
+                      className="w-full text-left px-3 py-1.5 text-xs [font-family:'Inter',Helvetica] text-[#374151] hover:bg-[#f0ebff] hover:text-[#6100ff] transition-colors">
+                      {o}
+                    </button>
+                  ))
+                }
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const AudienceSection = ({ onChange, seed }: { onChange: (s: string) => void; seed?: ScenarioSeed["Audience"] }) => {
-  const [target, setTarget]     = useState(seed?.target ?? "");
-  const [objective, setObj]     = useState(seed?.objective ?? "");
-  const [gender, setGender]     = useState<string[]>([]);
-  const [ageFrom, setAgeFrom]   = useState("");
-  const [ageTo, setAgeTo]       = useState("");
+  const [target, setTarget] = useState(seed?.target ?? "");
+  const [objective, setObj] = useState(seed?.objective ?? "");
+  const [gender, setGender] = useState<string[]>([]);
+  const [ageFrom, setAgeFrom] = useState("");
+  const [ageTo, setAgeTo]   = useState("");
   const update = (t: string) => { setTarget(t); onChange(t || "—"); };
-  const toggleGender = (g: string) => setGender(prev => prev.includes(g) ? prev.filter(x=>x!==g) : [...prev, g]);
+  const toggleGender = (g: string) => setGender(prev => prev.includes(g) ? prev.filter(x => x !== g) : [...prev, g]);
   return (
     <div className="space-y-4">
       <div>
@@ -402,27 +475,15 @@ const AudienceSection = ({ onChange, seed }: { onChange: (s: string) => void; se
         <FieldLabel>Research Objective</FieldLabel>
         <textarea className={textareaCls} placeholder="What is the key research goal for this scenario?" value={objective} onChange={e => setObj(e.target.value)} />
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <FieldLabel>Age Range</FieldLabel>
-          <div className="flex items-center gap-2">
-            <input type="number" className={inputCls} placeholder="From" value={ageFrom} onChange={e => setAgeFrom(e.target.value)} />
-            <span className="text-[#9ca3af] text-sm flex-shrink-0">–</span>
-            <input type="number" className={inputCls} placeholder="To" value={ageTo} onChange={e => setAgeTo(e.target.value)} />
-          </div>
-        </div>
-        <div>
-          <FieldLabel>Gender</FieldLabel>
-          <div className="flex gap-2">
-            {["All","Male","Female","Non-binary"].map(g => (
-              <button key={g} onClick={() => toggleGender(g)}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs [font-family:'Inter',Helvetica] font-medium transition-colors ${gender.includes(g)?"bg-[#f0ebff] border-[#c4b5fd] text-[#6100ff]":"bg-white border-[#dcdfe6] text-[#6b7280] hover:border-[#6100ff]"}`}>
-                {g}
-              </button>
-            ))}
-          </div>
+      <div>
+        <FieldLabel>Age Range</FieldLabel>
+        <div className="flex items-center gap-2">
+          <input type="number" className={inputCls} placeholder="From" value={ageFrom} onChange={e => setAgeFrom(e.target.value)} />
+          <span className="text-[#9ca3af] text-sm flex-shrink-0">–</span>
+          <input type="number" className={inputCls} placeholder="To" value={ageTo} onChange={e => setAgeTo(e.target.value)} />
         </div>
       </div>
+      <MultiSelectChips label="Gender" placeholder="Select gender(s)…" options={GENDER_OPTIONS} selected={gender} onToggle={toggleGender} />
     </div>
   );
 };
@@ -456,12 +517,8 @@ const IncidenceSection = ({ onChange, seed }: { onChange: (s: string) => void; s
   );
 };
 
-const MethodologySection = ({ defaultMethodology, onChange, seed }: { defaultMethodology: Methodology; onChange: (s: string) => void; seed?: ScenarioSeed["Methodology"] }) => {
-  const [method, setMethod]     = useState<Methodology>(defaultMethodology);
-  const [panelType, setPanelType] = useState<string[]>(seed?.panelType ?? ["B2B"]);
-  const [devices, setDevices]   = useState<string[]>(seed?.devices ?? ["Web"]);
-  const togglePanel  = (p: string) => setPanelType(prev => prev.includes(p) ? prev.filter(x=>x!==p) : [...prev, p]);
-  const toggleDevice = (d: string) => setDevices(prev => prev.includes(d) ? prev.filter(x=>x!==d) : [...prev, d]);
+const MethodologySection = ({ defaultMethodology, onChange }: { defaultMethodology: Methodology; onChange: (s: string) => void; seed?: ScenarioSeed["Methodology"] }) => {
+  const [method, setMethod] = useState<Methodology>(defaultMethodology);
   const select = (m: Methodology) => { setMethod(m === method ? null : m); onChange(m ?? "—"); };
   return (
     <div className="space-y-5">
@@ -480,28 +537,6 @@ const MethodologySection = ({ defaultMethodology, onChange, seed }: { defaultMet
             {method==="CATI"?"Computer-Assisted Telephone Interview":method==="CAWI"?"Computer-Assisted Web Interview":"Computer-Assisted Personal Interview"}
           </p>
         )}
-      </div>
-      <div>
-        <FieldLabel>Panel Type</FieldLabel>
-        <div className="flex gap-2">
-          {["B2B","B2C","Healthcare","Mixed"].map(p => (
-            <button key={p} onClick={() => togglePanel(p)}
-              className={`px-3 py-1.5 rounded-lg border text-xs [font-family:'Inter',Helvetica] font-medium transition-colors ${panelType.includes(p)?"bg-[#f0ebff] border-[#c4b5fd] text-[#6100ff]":"bg-white border-[#dcdfe6] text-[#6b7280] hover:border-[#6100ff]"}`}>
-              {p}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div>
-        <FieldLabel>Device / Channel</FieldLabel>
-        <div className="flex gap-2">
-          {["Web","Mobile","Tablet","Phone"].map(d => (
-            <button key={d} onClick={() => toggleDevice(d)}
-              className={`px-3 py-1.5 rounded-lg border text-xs [font-family:'Inter',Helvetica] font-medium transition-colors ${devices.includes(d)?"bg-[#f0ebff] border-[#c4b5fd] text-[#6100ff]":"bg-white border-[#dcdfe6] text-[#6b7280] hover:border-[#6100ff]"}`}>
-              {d}
-            </button>
-          ))}
-        </div>
       </div>
     </div>
   );
@@ -551,16 +586,24 @@ const LOISection = ({ onChange, seed }: { onChange: (s: string) => void; seed?: 
 
 const SAMPLE_TYPES = ["N-Size","Panel","Matched Sample","Syndicated"];
 const GeographySection = ({ onChange, seed }: { onChange: (s: string) => void; seed?: ScenarioSeed["Geography"] }) => {
-  const [market, setMarket]         = useState(seed?.market ?? "");
+  const seedMarkets = seed?.market ? seed.market.split(",").map(s => s.trim()).filter(Boolean) : [];
+  const [markets, setMarkets]       = useState<string[]>(seedMarkets);
   const [sampleType, setSampleType] = useState(seed?.sampleType ?? "Panel");
   const [breakdown, setBreakdown]   = useState(seed?.breakdown ?? "");
-  const update = (m: string) => { setMarket(m); onChange(m || "—"); };
+  const toggleMarket = (m: string) => {
+    const next = markets.includes(m) ? markets.filter(x => x !== m) : [...markets, m];
+    setMarkets(next);
+    onChange(next.length > 0 ? next.join(", ") : "—");
+  };
   return (
     <div className="space-y-4">
-      <div>
-        <FieldLabel>Country / Market *</FieldLabel>
-        <input type="text" className={inputCls} placeholder="e.g. Japan, United States, Germany" value={market} onChange={e => update(e.target.value)} />
-      </div>
+      <MultiSelectChips
+        label="Country / Market *"
+        placeholder="Search and select markets…"
+        options={COMMON_COUNTRIES}
+        selected={markets}
+        onToggle={toggleMarket}
+      />
       <div>
         <FieldLabel>Sample Type</FieldLabel>
         <div className="relative">
@@ -572,8 +615,8 @@ const GeographySection = ({ onChange, seed }: { onChange: (s: string) => void; s
         </div>
       </div>
       <div>
-        <FieldLabel>Regional Breakdown</FieldLabel>
-        <textarea className={textareaCls} placeholder="e.g. Tokyo 40%, Osaka 30%, Nagoya 20%, Others 10%" value={breakdown} onChange={e => setBreakdown(e.target.value)} />
+        <FieldLabel>Regional Breakdown / Quotas</FieldLabel>
+        <textarea className={textareaCls} placeholder="e.g. KSA ≥50% · MENA ≥10% · EU flexible" value={breakdown} onChange={e => setBreakdown(e.target.value)} />
       </div>
     </div>
   );
@@ -754,16 +797,18 @@ const SummaryRow = ({ icon, text }: { icon: string; text?: string }) => {
 
 /* ─── Club Card ─── */
 const ClubCard = ({
-  clubId, scenario, role, onEdit,
+  clubId, scenario, role, onEdit, opsChanges,
 }: {
   clubId: ClubId;
   scenario: Scenario;
   role: AppRole;
   onEdit: (id: ClubId) => void;
+  opsChanges?: Partial<Record<ComponentType, string>>;
 }) => {
   const secs = scenario.sections ?? defaultSections();
   const isStudyDesign = clubId === "study-design";
   const isOpsLocked   = isStudyDesign && role === "ops";
+  const isOpsComparable = role === "ops" && !isStudyDesign;
 
   const title: Record<ClubId, string> = {
     "study-design":     "Study Design",
@@ -846,7 +891,42 @@ const ClubCard = ({
             <p className="text-[11px] text-[#bfc4cc] [font-family:'Inter',Helvetica] italic">No design details yet — click Edit to fill in</p>
           )
         )}
-        {clubId === "sample-execution" && (
+
+        {/* Sample & Execution — ops compare view */}
+        {clubId === "sample-execution" && isOpsComparable && (
+          <div className="space-y-2">
+            {([ ["🔢","Sample"], ["📊","Quota Builder"], ["📅","Timeline"], ["✅","Feasibility"] ] as [string, ComponentType][]).map(([icon, type]) => {
+              const original = secs[type]?.summary;
+              const proposed = opsChanges?.[type];
+              const changed  = proposed !== undefined && proposed !== original;
+              if (!original && !proposed) return null;
+              return (
+                <div key={type} className={`rounded-lg px-2.5 py-1.5 ${changed ? "bg-[#fffbeb] border border-[#fde68a]" : ""}`}>
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-[11px] flex-shrink-0">{icon}</span>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      {changed ? (
+                        <>
+                          <p className="text-[11px] [font-family:'Inter',Helvetica] text-[#dc2626] line-through leading-snug truncate">{original}</p>
+                          <p className="text-[11px] [font-family:'Inter',Helvetica] text-[#166534] font-medium leading-snug truncate">{proposed}</p>
+                        </>
+                      ) : (
+                        <p className="text-[12px] [font-family:'Inter',Helvetica] text-[#374151] leading-snug truncate">{original}</p>
+                      )}
+                    </div>
+                    {changed && <span className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-[#f59e0b] mt-1" />}
+                  </div>
+                </div>
+              );
+            })}
+            {!hasExec && !opsChanges && (
+              <p className="text-[11px] text-[#bfc4cc] [font-family:'Inter',Helvetica] italic">Click Edit to propose changes</p>
+            )}
+          </div>
+        )}
+
+        {/* Sample & Execution — pre-sales view */}
+        {clubId === "sample-execution" && !isOpsComparable && (
           hasExec ? (
             <>
               <SummaryRow icon="🔢" text={secs["Sample"]?.summary} />
@@ -866,7 +946,25 @@ const ClubCard = ({
             <p className="text-[11px] text-[#bfc4cc] [font-family:'Inter',Helvetica] italic">No execution details yet — click Edit to fill in</p>
           )
         )}
-        {clubId === "commercials" && (
+
+        {/* Commercials — ops compare view */}
+        {clubId === "commercials" && isOpsComparable && (
+          <div className="space-y-1.5">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-lg bg-[#f8f9fb] border border-[#e5e7eb] px-3 py-2">
+                <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-wider mb-1.5">Current</p>
+                <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280] italic">Not yet set</p>
+              </div>
+              <div className="rounded-lg bg-[#f0fdf4] border border-[#bbf7d0] px-3 py-2">
+                <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#166534] uppercase tracking-wider mb-1.5">Ops Proposed</p>
+                <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280] italic">Click Edit to add</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Commercials — pre-sales view */}
+        {clubId === "commercials" && !isOpsComparable && (
           <p className="text-[11px] text-[#bfc4cc] [font-family:'Inter',Helvetica] italic">Cost breakdown and notes will appear here — click Edit to add</p>
         )}
       </div>
@@ -905,7 +1003,7 @@ const EditDrawer = ({
       />
       {/* Panel */}
       <div
-        className="fixed top-0 right-0 h-full z-50 w-[500px] bg-white shadow-2xl flex flex-col border-l border-[#e5e7eb] transition-transform duration-300 ease-out"
+        className="fixed top-0 right-0 h-full z-50 w-[680px] bg-white shadow-2xl flex flex-col border-l border-[#e5e7eb] transition-transform duration-300 ease-out"
         style={{ transform: clubId ? "translateX(0)" : "translateX(100%)" }}
       >
         {/* Drawer header */}
@@ -973,22 +1071,77 @@ const EditDrawer = ({
           </div>
 
           {/* Commercials */}
-          <div className={clubId === "commercials" ? "space-y-6" : "hidden"}>
-            <Section label="Setup Cost">
-              <div className="space-y-3">
+          <div className={clubId === "commercials" ? "space-y-0" : "hidden"}>
+            <Section label="Cost Per Interview (CPI)">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <FieldLabel>Estimated Setup Cost</FieldLabel>
-                  <input type="text" className={inputCls} placeholder="e.g. $4,500 incl. translation" />
+                  <FieldLabel>CPI ($ per complete)</FieldLabel>
+                  <input type="number" className={inputCls} placeholder="e.g. 55" />
                 </div>
                 <div>
-                  <FieldLabel>Translation / Localisation</FieldLabel>
-                  <input type="text" className={inputCls} placeholder="Languages requiring translation" />
+                  <FieldLabel>Currency</FieldLabel>
+                  <div className="relative">
+                    <select className={`${inputCls} appearance-none pr-8 cursor-pointer`} defaultValue="USD">
+                      {["USD","GBP","EUR","JPY","AED","SAR"].map(c => <option key={c}>{c}</option>)}
+                    </select>
+                    <svg className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#9ca3af]" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  </div>
                 </div>
               </div>
             </Section>
-            <div className="border-t border-[#f0f2f5] pt-5">
+            <div className="border-t border-[#f0f2f5] pt-5 mt-5">
+              <Section label="Additional Fees">
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <FieldLabel>Translation / Localisation ($)</FieldLabel>
+                      <input type="number" className={inputCls} placeholder="e.g. 1200" />
+                    </div>
+                    <div>
+                      <FieldLabel>Scripting / Programming ($)</FieldLabel>
+                      <input type="number" className={inputCls} placeholder="e.g. 800" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <FieldLabel>Incentives / Panel ($)</FieldLabel>
+                      <input type="number" className={inputCls} placeholder="e.g. 500" />
+                    </div>
+                    <div>
+                      <FieldLabel>Setup / Project Mgmt ($)</FieldLabel>
+                      <input type="number" className={inputCls} placeholder="e.g. 400" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <FieldLabel>Data Processing / Coding ($)</FieldLabel>
+                      <input type="number" className={inputCls} placeholder="e.g. 300" />
+                    </div>
+                    <div>
+                      <FieldLabel>Other ($)</FieldLabel>
+                      <input type="number" className={inputCls} placeholder="e.g. 0" />
+                    </div>
+                  </div>
+                </div>
+              </Section>
+            </div>
+            <div className="border-t border-[#f0f2f5] pt-5 mt-5">
+              <Section label="Totals & Margin">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <FieldLabel>Total Project Cost ($)</FieldLabel>
+                    <input type="number" className={inputCls} placeholder="Auto-calculated" />
+                  </div>
+                  <div>
+                    <FieldLabel>Margin (%)</FieldLabel>
+                    <input type="number" className={inputCls} placeholder="e.g. 30" />
+                  </div>
+                </div>
+              </Section>
+            </div>
+            <div className="border-t border-[#f0f2f5] pt-5 mt-5">
               <Section label="Commercial Notes">
-                <textarea className={textareaCls} placeholder="Add pricing context, client discounts, or commercial notes…" />
+                <textarea className={textareaCls} placeholder="Pricing context, client discounts, special commercial terms…" />
               </Section>
             </div>
           </div>
@@ -1120,8 +1273,18 @@ const ScenarioCard = ({
   const [showSendModal, setShowSendModal] = useState(false);
   const [moreOpen, setMoreOpen]           = useState(false);
   const [drawerClub, setDrawerClub]       = useState<ClubId | null>(null);
+  const [opsChanges, setOpsChanges]       = useState<Partial<Record<ComponentType, string>>>({});
   const secs = scenario.sections ?? defaultSections();
   const completedCount = ALL_COMP_TYPES.filter(t => secs[t]?.summary).length;
+  const opsChangeCount = Object.keys(opsChanges).filter(k => opsChanges[k as ComponentType] !== secs[k as ComponentType]?.summary).length;
+
+  const handleSummaryChange = (type: ComponentType, summary: string) => {
+    if (role === "ops" && (drawerClub === "sample-execution" || drawerClub === "commercials")) {
+      setOpsChanges(prev => ({ ...prev, [type]: summary }));
+    } else {
+      onSummaryChange(type, summary);
+    }
+  };
 
   return (
     <div className={`border rounded-2xl overflow-hidden transition-shadow ${scenario.expanded ? "border-[#dcdfe6] shadow-sm" : "border-[#e5e7eb]"}`}>
@@ -1210,10 +1373,16 @@ const ScenarioCard = ({
       {/* Scenario body — 3 club cards */}
       {scenario.expanded && (
         <div className="p-4 bg-[#fafbfc]">
+          {role === "ops" && opsChangeCount > 0 && (
+            <div className="flex items-center gap-2 mb-3 px-3 py-2 bg-[#fffbeb] border border-[#fde68a] rounded-lg">
+              <span className="w-2 h-2 rounded-full bg-[#f59e0b] flex-shrink-0" />
+              <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#92400e] font-medium">{opsChangeCount} field{opsChangeCount !== 1 ? "s" : ""} changed — changes shown inline below</p>
+            </div>
+          )}
           <div className="grid grid-cols-3 gap-3">
-            <ClubCard clubId="study-design"     scenario={scenario} role={role} onEdit={setDrawerClub} />
-            <ClubCard clubId="sample-execution" scenario={scenario} role={role} onEdit={setDrawerClub} />
-            <ClubCard clubId="commercials"      scenario={scenario} role={role} onEdit={setDrawerClub} />
+            <ClubCard clubId="study-design"     scenario={scenario} role={role} onEdit={setDrawerClub} opsChanges={opsChanges} />
+            <ClubCard clubId="sample-execution" scenario={scenario} role={role} onEdit={setDrawerClub} opsChanges={opsChanges} />
+            <ClubCard clubId="commercials"      scenario={scenario} role={role} onEdit={setDrawerClub} opsChanges={opsChanges} />
           </div>
         </div>
       )}
@@ -1222,7 +1391,7 @@ const ScenarioCard = ({
       <EditDrawer
         clubId={drawerClub}
         scenario={scenario}
-        onSummaryChange={onSummaryChange}
+        onSummaryChange={handleSummaryChange}
         onClose={() => setDrawerClub(null)}
       />
 
@@ -1559,6 +1728,48 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
     }]);
   };
 
+  /* ─── 3-dots version menu ─── */
+  const VersionMoreMenu = ({ isDraft, onNewVersion }: { isDraft: boolean; onNewVersion: () => void }) => {
+    const [open, setOpen] = useState(false);
+    return (
+      <div className="relative">
+        <button
+          onClick={() => setOpen(p => !p)}
+          className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#dcdfe6] bg-white text-[#6b7280] hover:bg-[#f8f9fb] hover:text-[#111] transition-colors"
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+            <circle cx="8" cy="3.5" r="1.3"/>
+            <circle cx="8" cy="8"   r="1.3"/>
+            <circle cx="8" cy="12.5" r="1.3"/>
+          </svg>
+        </button>
+        {open && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+            <div className="absolute right-0 top-9 z-50 bg-white border border-[#e5e7eb] rounded-xl shadow-xl w-44 py-1 overflow-hidden">
+              {isDraft && (
+                <button
+                  onClick={() => { setOpen(false); }}
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-[12px] [font-family:'Inter',Helvetica] text-[#111] hover:bg-[#f5f3ff] transition-colors"
+                >
+                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  Edit RFQ
+                </button>
+              )}
+              <button
+                onClick={() => { setOpen(false); onNewVersion(); }}
+                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-[12px] [font-family:'Inter',Helvetica] text-[#111] hover:bg-[#f5f3ff] transition-colors"
+              >
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><rect x="2" y="2" width="10" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M5 2v10M2 5h3M2 9h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                Duplicate Version
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="flex gap-5 items-start">
       <VersionPanel versions={versions} activeId={activeVersionId} onSelect={setActive} onNew={addVersion} />
@@ -1599,21 +1810,13 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
                       Read-only
                     </span>
                   )}
-                  {activeVersion.status === "Draft" && (
-                    <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">Edit RFQ</button>
-                  )}
-                  <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">Duplicate Version</button>
-                  <button onClick={() => setShowVCModal(true)}
-                    className={`px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border transition-colors whitespace-nowrap ${activeVersion.status==="Changes Suggested"?"bg-[#fffbeb] border-[#fcd34d] text-[#92400e] hover:bg-[#fef3c7]":"bg-white border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb]"}`}>
-                    {activeVersion.status === "Changes Suggested"
-                      ? <span className="flex items-center gap-1.5"><svg width="10" height="10" viewBox="0 0 12 12" fill="none" className="flex-shrink-0"><circle cx="6" cy="6" r="5" stroke="#f59e0b" strokeWidth="1.2"/><path d="M6 4v2.5M6 8h.01" stroke="#f59e0b" strokeWidth="1.2" strokeLinecap="round"/></svg>View Changes</span>
-                      : "View Changes"
-                    }
-                  </button>
-                  <button onClick={() => navigate(`/rfp/${rfpId}/rfq/${activeVersionId}`)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors whitespace-nowrap">
-                    Open Full View
-                    <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  {/* 3-dots version menu */}
+                  <VersionMoreMenu isDraft={activeVersion.status === "Draft"} onNewVersion={addVersion} />
+                  {/* Create Scenario + primary action on same line */}
+                  <button onClick={newScenario}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
+                    <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+                    Create Scenario
                   </button>
                   {activeVersion.status === "Draft" ? (
                     <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">Finalize Version</button>
@@ -1657,11 +1860,6 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
                   <h3 className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Scenarios</h3>
                   <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] mt-0.5">Each scenario defines a distinct sample configuration.</p>
                 </div>
-                <button onClick={newScenario}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2e256a] hover:bg-[#231c58] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-semibold transition-colors">
-                  <svg width="12" height="12" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
-                  Create Scenario
-                </button>
               </div>
 
               {scenarios.length === 0 ? (
