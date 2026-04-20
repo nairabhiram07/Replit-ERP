@@ -728,60 +728,287 @@ const FeasibilitySection = ({ onChange, seed }: { onChange: (s: string) => void;
   );
 };
 
-/* ─── Component Accordion ─── */
-const ComponentAccordion = ({
-  type, section, onToggle, onSummaryChange, methodology, seed,
+/* ─── Club card types ─── */
+type ClubId = "study-design" | "sample-execution" | "commercials";
+
+/* ─── Feasibility status helper ─── */
+const getFeasStatus = (text: string): "green" | "amber" | "red" | "neutral" => {
+  const t = text.toLowerCase();
+  if (!text || text === "—") return "neutral";
+  if (t.includes("good") || t.includes("strong") || t.includes("excellent")) return "green";
+  if (t.includes("risk") || t.includes("challenging") || t.includes("limited") || t.includes("may require") || t.includes("moderate")) return "amber";
+  if (t.includes("not feasible") || t.includes("cannot") || t.includes("critical") || t.includes("strict")) return "red";
+  return "neutral";
+};
+
+/* ─── Summary row ─── */
+const SummaryRow = ({ icon, text }: { icon: string; text?: string }) => {
+  if (!text || text === "—") return null;
+  return (
+    <div className="flex items-start gap-1.5 min-w-0">
+      <span className="text-[12px] flex-shrink-0 leading-[1.4]">{icon}</span>
+      <span className="text-[12px] [font-family:'Inter',Helvetica] text-[#374151] leading-snug line-clamp-2">{text}</span>
+    </div>
+  );
+};
+
+/* ─── Club Card ─── */
+const ClubCard = ({
+  clubId, scenario, role, onEdit,
 }: {
-  type: ComponentType;
-  section: ScenarioSection;
-  onToggle: () => void;
-  onSummaryChange: (s: string) => void;
-  methodology: Methodology;
-  seed?: ScenarioSeed;
+  clubId: ClubId;
+  scenario: Scenario;
+  role: AppRole;
+  onEdit: (id: ClubId) => void;
 }) => {
-  const meta      = compMeta[type];
-  const complete  = !!section.summary && section.summary !== "—";
+  const secs = scenario.sections ?? defaultSections();
+  const isStudyDesign = clubId === "study-design";
+  const isOpsLocked   = isStudyDesign && role === "ops";
+
+  const title: Record<ClubId, string> = {
+    "study-design":     "Study Design",
+    "sample-execution": "Sample & Execution",
+    "commercials":      "Commercials & Notes",
+  };
+
+  const feasText   = secs["Feasibility"]?.summary ?? "";
+  const feasStatus = getFeasStatus(feasText);
+  const feasDot: Record<string, string>   = { green:"#22c55e", amber:"#f59e0b", red:"#ef4444", neutral:"#9ca3af" };
+  const feasLabel: Record<string, string> = { green:"Feasible", amber:"Needs Review", red:"At Risk", neutral:"Pending" };
+
+  const hasStudy = !!(secs["Methodology"]?.summary || secs["Audience"]?.summary || secs["Geography"]?.summary);
+  const hasExec  = !!(secs["Sample"]?.summary || secs["Timeline"]?.summary || secs["Quota Builder"]?.summary);
 
   return (
-    <div className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden">
-      {/* Accordion header */}
-      <button
-        onClick={onToggle}
-        className="w-full flex items-center justify-between px-4 py-3 hover:bg-[#fafbfc] transition-colors group"
-      >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none"
-            className={`text-[#9ca3af] transition-transform duration-150 flex-shrink-0 ${section.expanded ? "rotate-90" : ""}`}>
-            <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          {/* Completion indicator */}
-          <span className={`w-2 h-2 rounded-full flex-shrink-0 ${complete ? "bg-[#22c55e]" : "bg-[#e5e7eb]"}`} />
-          <span className="[font-family:'Inter',Helvetica] font-bold text-[10px] tracking-widest uppercase text-[#6b7280]">
-            {meta.icon}&nbsp;&nbsp;{meta.label}
+    <div className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden flex flex-col min-h-[170px]">
+      {/* Header */}
+      <div className={`px-4 py-2.5 border-b border-[#f0f2f5] flex items-center justify-between gap-2 ${isStudyDesign ? "bg-[#fafbff]" : "bg-white"}`}>
+        <div className="flex items-center gap-1.5 min-w-0">
+          {isStudyDesign ? (
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="flex-shrink-0 text-[#6100ff]">
+              <rect x="2" y="2" width="12" height="3" rx="1" stroke="currentColor" strokeWidth="1.3"/>
+              <rect x="2" y="7" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.3"/>
+              <rect x="11" y="7" width="3" height="3" rx="0.5" stroke="currentColor" strokeWidth="1.3"/>
+              <rect x="11" y="12" width="3" height="2" rx="0.5" stroke="currentColor" strokeWidth="1.3"/>
+            </svg>
+          ) : clubId === "sample-execution" ? (
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="flex-shrink-0 text-[#6b7280]">
+              <rect x="2" y="8" width="3" height="6" rx="1" stroke="currentColor" strokeWidth="1.3"/>
+              <rect x="6.5" y="5" width="3" height="9" rx="1" stroke="currentColor" strokeWidth="1.3"/>
+              <rect x="11" y="2" width="3" height="12" rx="1" stroke="currentColor" strokeWidth="1.3"/>
+            </svg>
+          ) : (
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" className="flex-shrink-0 text-[#6b7280]">
+              <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.3"/>
+              <path d="M8 5v6M5.5 6.5C5.5 5 10.5 5 10.5 6.5c0 1.5-5 1.5-5 3s5 1.5 5 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+            </svg>
+          )}
+          <span className="[font-family:'Inter',Helvetica] font-bold text-[10px] uppercase tracking-wider text-[#374151] truncate">
+            {title[clubId]}
           </span>
-          {/* Collapsed summary */}
-          {!section.expanded && section.summary && (
-            <span className="ml-2 text-[11px] [font-family:'Inter',Helvetica] text-[#9ca3af] truncate">
-              — {section.summary}
+        </div>
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          {isStudyDesign && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#f0ebff] text-[#6100ff] text-[9px] font-semibold [font-family:'Inter',Helvetica] uppercase tracking-wide whitespace-nowrap">
+              <svg width="8" height="8" viewBox="0 0 12 12" fill="none">
+                <rect x="1" y="5" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3"/>
+                <path d="M3.5 5V3.5a2.5 2.5 0 0 1 5 0V5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+              </svg>
+              Sales
             </span>
           )}
+          {!isOpsLocked && (
+            <button
+              onClick={() => onEdit(clubId)}
+              className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#6b7280] hover:border-[#6100ff] hover:text-[#6100ff] hover:bg-[#f0ebff] transition-colors whitespace-nowrap"
+            >
+              <svg width="9" height="9" viewBox="0 0 14 14" fill="none">
+                <path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              Edit
+            </button>
+          )}
         </div>
-      </button>
+      </div>
 
-      {section.expanded && (
-        <div className="px-4 py-4 border-t border-[#f0f0f3]">
-          {type === "Audience"     && <AudienceSection      onChange={onSummaryChange} seed={seed?.Audience} />}
-          {type === "Incidence"    && <IncidenceSection     onChange={onSummaryChange} seed={seed?.Incidence} />}
-          {type === "Methodology"  && <MethodologySection   defaultMethodology={methodology} onChange={onSummaryChange} seed={seed?.Methodology} />}
-          {type === "LOI"          && <LOISection           onChange={onSummaryChange} seed={seed?.LOI} />}
-          {type === "Geography"    && <GeographySection     onChange={onSummaryChange} seed={seed?.Geography} />}
-          {type === "Quota Builder"&& <QuotaBuilderSection  onChange={onSummaryChange} seed={seed?.["Quota Builder"]} />}
-          {type === "Sample"       && <SampleSection        onChange={onSummaryChange} seed={seed?.Sample} />}
-          {type === "Timeline"     && <TimelineSection      onChange={onSummaryChange} seed={seed?.Timeline} />}
-          {type === "Feasibility"  && <FeasibilitySection   onChange={onSummaryChange} seed={seed?.Feasibility} />}
-        </div>
-      )}
+      {/* Content */}
+      <div className="px-4 py-3 flex-1 space-y-1.5">
+        {clubId === "study-design" && (
+          hasStudy ? (
+            <>
+              <SummaryRow icon="📋" text={secs["Methodology"]?.summary} />
+              <SummaryRow icon="👥" text={secs["Audience"]?.summary} />
+              <SummaryRow icon="🌍" text={secs["Geography"]?.summary} />
+              <SummaryRow icon="⏱️" text={secs["LOI"]?.summary} />
+              <SummaryRow icon="🎯" text={secs["Incidence"]?.summary} />
+            </>
+          ) : (
+            <p className="text-[11px] text-[#bfc4cc] [font-family:'Inter',Helvetica] italic">No design details yet — click Edit to fill in</p>
+          )
+        )}
+        {clubId === "sample-execution" && (
+          hasExec ? (
+            <>
+              <SummaryRow icon="🔢" text={secs["Sample"]?.summary} />
+              <SummaryRow icon="📊" text={secs["Quota Builder"]?.summary} />
+              <SummaryRow icon="📅" text={secs["Timeline"]?.summary} />
+              {feasText && feasText !== "—" && (
+                <div className="flex items-center gap-1.5 pt-0.5">
+                  <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: feasDot[feasStatus] }} />
+                  <span className="text-[11px] [font-family:'Inter',Helvetica] font-semibold" style={{ color: feasDot[feasStatus] }}>
+                    {feasLabel[feasStatus]}
+                  </span>
+                  <span className="text-[11px] [font-family:'Inter',Helvetica] text-[#9ca3af] truncate">— {feasText}</span>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="text-[11px] text-[#bfc4cc] [font-family:'Inter',Helvetica] italic">No execution details yet — click Edit to fill in</p>
+          )
+        )}
+        {clubId === "commercials" && (
+          <p className="text-[11px] text-[#bfc4cc] [font-family:'Inter',Helvetica] italic">Cost breakdown and notes will appear here — click Edit to add</p>
+        )}
+      </div>
     </div>
+  );
+};
+
+/* ─── Edit Drawer ─── */
+const EditDrawer = ({
+  clubId, scenario, onSummaryChange, onClose,
+}: {
+  clubId: ClubId | null;
+  scenario: Scenario;
+  onSummaryChange: (type: ComponentType, s: string) => void;
+  onClose: () => void;
+}) => {
+  const titles: Record<ClubId, string> = {
+    "study-design":     "Study Design",
+    "sample-execution": "Sample & Execution",
+    "commercials":      "Commercials & Notes",
+  };
+
+  const Section = ({ label, children }: { label: string; children: ReactNode }) => (
+    <div>
+      <p className="[font-family:'Inter',Helvetica] font-bold text-[10px] uppercase tracking-wider text-[#9ca3af] mb-3">{label}</p>
+      {children}
+    </div>
+  );
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div
+        className={`fixed inset-0 z-40 bg-black/20 transition-opacity duration-200 ${clubId ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
+        onClick={onClose}
+      />
+      {/* Panel */}
+      <div
+        className="fixed top-0 right-0 h-full z-50 w-[500px] bg-white shadow-2xl flex flex-col border-l border-[#e5e7eb] transition-transform duration-300 ease-out"
+        style={{ transform: clubId ? "translateX(0)" : "translateX(100%)" }}
+      >
+        {/* Drawer header */}
+        <div className="px-5 py-4 border-b border-[#e5e7eb] flex items-center justify-between flex-shrink-0">
+          <div className="min-w-0">
+            <p className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm">
+              Edit {clubId ? titles[clubId] : ""}
+            </p>
+            <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-0.5 truncate">{scenario.name}</p>
+          </div>
+          <button onClick={onClose} className="ml-3 flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#f0f0f3] text-[#9ca3af] hover:text-[#111] transition-colors">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+          </button>
+        </div>
+
+        {/* Drawer body — all 3 clubs always mounted; shown/hidden via class for state persistence */}
+        <div className="flex-1 overflow-y-auto px-5 py-5">
+          {/* Study Design */}
+          <div className={clubId === "study-design" ? "space-y-6" : "hidden"}>
+            <Section label="Methodology & Mode">
+              <MethodologySection defaultMethodology={scenario.methodology} onChange={s => onSummaryChange("Methodology", s)} seed={scenario.seed?.Methodology} />
+            </Section>
+            <div className="border-t border-[#f0f2f5] pt-5">
+              <Section label="Audience & Target Group">
+                <AudienceSection onChange={s => onSummaryChange("Audience", s)} seed={scenario.seed?.Audience} />
+              </Section>
+            </div>
+            <div className="border-t border-[#f0f2f5] pt-5">
+              <Section label="Incidence & Qualification">
+                <IncidenceSection onChange={s => onSummaryChange("Incidence", s)} seed={scenario.seed?.Incidence} />
+              </Section>
+            </div>
+            <div className="border-t border-[#f0f2f5] pt-5">
+              <Section label="LOI & Interview Length">
+                <LOISection onChange={s => onSummaryChange("LOI", s)} seed={scenario.seed?.LOI} />
+              </Section>
+            </div>
+            <div className="border-t border-[#f0f2f5] pt-5">
+              <Section label="Geography">
+                <GeographySection onChange={s => onSummaryChange("Geography", s)} seed={scenario.seed?.Geography} />
+              </Section>
+            </div>
+          </div>
+
+          {/* Sample & Execution */}
+          <div className={clubId === "sample-execution" ? "space-y-6" : "hidden"}>
+            <Section label="Sample & Completes">
+              <SampleSection onChange={s => onSummaryChange("Sample", s)} seed={scenario.seed?.Sample} />
+            </Section>
+            <div className="border-t border-[#f0f2f5] pt-5">
+              <Section label="Quota Builder">
+                <QuotaBuilderSection onChange={s => onSummaryChange("Quota Builder", s)} seed={scenario.seed?.["Quota Builder"]} />
+              </Section>
+            </div>
+            <div className="border-t border-[#f0f2f5] pt-5">
+              <Section label="Timeline">
+                <TimelineSection onChange={s => onSummaryChange("Timeline", s)} seed={scenario.seed?.Timeline} />
+              </Section>
+            </div>
+            <div className="border-t border-[#f0f2f5] pt-5">
+              <Section label="Feasibility">
+                <FeasibilitySection onChange={s => onSummaryChange("Feasibility", s)} seed={scenario.seed?.Feasibility} />
+              </Section>
+            </div>
+          </div>
+
+          {/* Commercials */}
+          <div className={clubId === "commercials" ? "space-y-6" : "hidden"}>
+            <Section label="Setup Cost">
+              <div className="space-y-3">
+                <div>
+                  <FieldLabel>Estimated Setup Cost</FieldLabel>
+                  <input type="text" className={inputCls} placeholder="e.g. $4,500 incl. translation" />
+                </div>
+                <div>
+                  <FieldLabel>Translation / Localisation</FieldLabel>
+                  <input type="text" className={inputCls} placeholder="Languages requiring translation" />
+                </div>
+              </div>
+            </Section>
+            <div className="border-t border-[#f0f2f5] pt-5">
+              <Section label="Commercial Notes">
+                <textarea className={textareaCls} placeholder="Add pricing context, client discounts, or commercial notes…" />
+              </Section>
+            </div>
+          </div>
+        </div>
+
+        {/* Drawer footer */}
+        <div className="px-5 py-4 border-t border-[#e5e7eb] flex items-center justify-end gap-2 flex-shrink-0">
+          <button onClick={onClose} className="px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
+            Cancel
+          </button>
+          <button
+            onClick={onClose}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors"
+          >
+            <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            Save & Close
+          </button>
+        </div>
+      </div>
+    </>
   );
 };
 
@@ -880,23 +1107,21 @@ const SendToOpsModal = ({
 
 /* ─── Scenario Card ─── */
 const ScenarioCard = ({
-  scenario, onToggle, onSectionToggle, onSummaryChange, onUpdateScenario, onDuplicate, onDelete,
+  scenario, onToggle, onSummaryChange, onUpdateScenario, onDuplicate, onDelete, role,
 }: {
   scenario: Scenario;
   onToggle: () => void;
-  onSectionToggle: (type: ComponentType) => void;
   onSummaryChange: (type: ComponentType, summary: string) => void;
   onUpdateScenario: (patch: Partial<Scenario>) => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  role: AppRole;
 }) => {
   const [showSendModal, setShowSendModal] = useState(false);
   const [moreOpen, setMoreOpen]           = useState(false);
+  const [drawerClub, setDrawerClub]       = useState<ClubId | null>(null);
   const secs = scenario.sections ?? defaultSections();
   const completedCount = ALL_COMP_TYPES.filter(t => secs[t]?.summary).length;
-
-  const expandAll   = () => ALL_COMP_TYPES.forEach(t => { if (!secs[t]?.expanded) onSectionToggle(t); });
-  const collapseAll = () => ALL_COMP_TYPES.forEach(t => { if (secs[t]?.expanded) onSectionToggle(t); });
 
   return (
     <div className={`border rounded-2xl overflow-hidden transition-shadow ${scenario.expanded ? "border-[#dcdfe6] shadow-sm" : "border-[#e5e7eb]"}`}>
@@ -941,13 +1166,6 @@ const ScenarioCard = ({
 
         {/* Right actions */}
         <div className="flex items-center gap-2 flex-shrink-0">
-          {scenario.expanded && (
-            <>
-              <button onClick={expandAll}   title="Expand all sections" className="px-2.5 py-1.5 rounded-lg text-[11px] [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#6b7280] hover:bg-[#f8f9fb] transition-colors">Expand All</button>
-              <button onClick={collapseAll} title="Collapse all sections" className="px-2.5 py-1.5 rounded-lg text-[11px] [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#6b7280] hover:bg-[#f8f9fb] transition-colors">Collapse All</button>
-            </>
-          )}
-
           {/* Send to Ops */}
           {scenario.status !== "Sent to Ops" ? (
             <button onClick={() => setShowSendModal(true)}
@@ -989,22 +1207,24 @@ const ScenarioCard = ({
         </div>
       </div>
 
-      {/* Scenario body — always-visible component accordions */}
+      {/* Scenario body — 3 club cards */}
       {scenario.expanded && (
-        <div className="p-4 space-y-2 bg-[#fafbfc]">
-          {ALL_COMP_TYPES.map(type => (
-            <ComponentAccordion
-              key={type}
-              type={type}
-              section={secs[type] ?? { expanded: false, summary: "" }}
-              methodology={scenario.methodology}
-              onToggle={() => onSectionToggle(type)}
-              onSummaryChange={s => onSummaryChange(type, s)}
-              seed={scenario.seed}
-            />
-          ))}
+        <div className="p-4 bg-[#fafbfc]">
+          <div className="grid grid-cols-3 gap-3">
+            <ClubCard clubId="study-design"     scenario={scenario} role={role} onEdit={setDrawerClub} />
+            <ClubCard clubId="sample-execution" scenario={scenario} role={role} onEdit={setDrawerClub} />
+            <ClubCard clubId="commercials"      scenario={scenario} role={role} onEdit={setDrawerClub} />
+          </div>
         </div>
       )}
+
+      {/* Edit drawer — always mounted for form-state persistence */}
+      <EditDrawer
+        clubId={drawerClub}
+        scenario={scenario}
+        onSummaryChange={onSummaryChange}
+        onClose={() => setDrawerClub(null)}
+      />
 
       {showSendModal && (
         <SendToOpsModal
@@ -1463,8 +1683,8 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
                     <ScenarioCard
                       key={s.id}
                       scenario={s}
+                      role={role}
                       onToggle={() => toggleScenario(s.id)}
-                      onSectionToggle={type => toggleSection(s.id, type)}
                       onSummaryChange={(type, summary) => updateSummary(s.id, type, summary)}
                       onUpdateScenario={patch => updateScenario(s.id, patch)}
                       onDuplicate={() => dupScenario(s.id)}

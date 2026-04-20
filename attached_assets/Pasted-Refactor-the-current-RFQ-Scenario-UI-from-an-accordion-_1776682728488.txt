@@ -1,0 +1,107 @@
+Refactor the current RFQ Scenario UI from an accordion-based layout into a simplified 3-card summary layout with a right-side edit drawer.
+
+GOAL:
+Reduce UI clutter, improve scanability, and minimize clicks. The UI should feel like a structured builder, not a form.
+
+-----------------------------------
+
+CURRENT PROBLEMS TO FIX:
+- Too many collapsible sections (accordion overload)
+- Users must click multiple times to understand a scenario
+- No summary view of key inputs
+- Feels like form filling instead of scenario building
+
+-----------------------------------
+
+NEW UI STRUCTURE:
+
+Each Scenario should be displayed as a single card with:
+
+1. HEADER
+- Scenario name (e.g., "S1 – Core Study Design")
+- Short summary line (Method • Audience • Geo • Sample)
+- Action button: "Send to Ops"
+
+-----------------------------------
+
+2. THREE CLUB CARDS (replace all sections)
+
+CLUB 1: "Study Design" (Sales-owned, NOT editable by Ops)
+- Methodology (CAWI / CATI / etc.)
+- Audience (with demographics grouped, not all shown)
+- Geography
+- LOI
+- Show as compact summary lines
+- Add "🔒 Sales Owned" indicator
+- No edit button for Ops users
+
+-----------------------------------
+
+CLUB 2: "Sample & Execution" (Ops editable)
+- Sample size
+- Quotas
+- Timeline
+- Feasibility notes
+- Show feasibility as status (⚠ / ✅ / ❌), not just text
+- Include Edit button
+
+-----------------------------------
+
+CLUB 3: "Commercials & Notes" (Ops editable)
+- Setup cost (including translation etc.)
+- Notes
+- Include Edit button
+
+-----------------------------------
+
+INTERACTION MODEL:
+
+- Remove accordion behavior completely
+- Each club card shows summary by default (no collapsing required)
+- Clicking "Edit" opens a RIGHT-SIDE DRAWER (not expanding the card)
+
+-----------------------------------
+
+EDIT DRAWER BEHAVIOR:
+
+- Slides in from right
+- Contextual (changes based on which club is clicked)
+- Contains simple inputs for that club only
+- Save button updates the scenario
+- Close button dismisses drawer
+
+-----------------------------------
+
+UI/UX REQUIREMENTS:
+
+- Use cards with subtle borders and spacing (not heavy containers)
+- Prioritize readability and scanability
+- Keep text concise (1-line summaries wherever possible)
+- Avoid showing all demographic details by default (use "view details" if needed)
+- Maintain consistency with existing design system (colors, spacing)
+
+-----------------------------------
+
+TECH IMPLEMENTATION:
+
+- Create reusable "ClubCard" component
+- Create "EditDrawer" component (right-side panel)
+- Use local state to track which club is being edited
+- Ensure layout is responsive and clean
+- Do NOT break existing data structure — only refactor UI layer
+
+-----------------------------------
+
+OUTPUT EXPECTATION:
+
+- Replace current accordion sections with the new 3-card layout
+- Maintain all existing data but present it in summarized format
+- Ensure edit functionality works through drawer
+- Keep code modular and reusable
+
+-----------------------------------
+
+IMPORTANT:
+Do not generate a completely new page.
+Refactor the existing RFQ Scenario screen using this structure.
+Preserve existing logic and data bindings.
