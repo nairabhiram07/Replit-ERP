@@ -1472,8 +1472,10 @@ const ScenarioCard = ({
   const opsChangeCount = Object.keys(opsChanges).filter(k => opsChanges[k as ComponentType] !== secs[k as ComponentType]?.summary).length;
 
   // What the ClubCards / EditDrawer show for the diff highlights
-  // Ops sees their own in-progress draft; pre-sales sees committed ops changes
-  const visibleOpsChanges = role === "ops" ? opsChanges : (scenario.submittedOpsChanges ?? {});
+  // Ops sees submitted + in-progress draft (draft wins); pre-sales sees committed ops changes
+  const visibleOpsChanges = role === "ops"
+    ? { ...(scenario.submittedOpsChanges ?? {}), ...opsChanges }
+    : (scenario.submittedOpsChanges ?? {});
   const hasOpsProposal = role !== "ops" && Object.keys(scenario.submittedOpsChanges ?? {}).length > 0;
 
   const handleSummaryChange = (type: ComponentType, summary: string) => {
@@ -1556,30 +1558,32 @@ const ScenarioCard = ({
             </span>
           )}
 
-          {/* More menu */}
-          <div className="relative">
-            <button onClick={() => setMoreOpen(x => !x)}
-              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[#dcdfe6] text-[#9ca3af] hover:bg-[#f8f9fb] hover:text-[#111] transition-colors">
-              <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="4" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/></svg>
-            </button>
-            {moreOpen && (
-              <>
-                <div className="fixed inset-0 z-30" onClick={() => setMoreOpen(false)} />
-                <div className="absolute top-9 right-0 z-40 bg-white border border-[#e5e7eb] rounded-xl shadow-lg py-1 w-44">
-                  <button onClick={() => { onDuplicate(); setMoreOpen(false); }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs [font-family:'Inter',Helvetica] text-[#111] hover:bg-[#f6f8fa] transition-colors">
-                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="9" height="9" rx="1.5" stroke="#6b7280" strokeWidth="1.3"/><path d="M11 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1" stroke="#6b7280" strokeWidth="1.3" strokeLinecap="round"/></svg>
-                    Duplicate
-                  </button>
-                  <button onClick={() => { onDelete(); setMoreOpen(false); }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs [font-family:'Inter',Helvetica] text-red-500 hover:bg-red-50 transition-colors">
-                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 5h10M6 5V3h4v2M7 8v4M9 8v4M4 5l.8 8h6.4L12 5H4z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                    Delete
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+          {/* More menu — hidden for ops */}
+          {role !== "ops" && (
+            <div className="relative">
+              <button onClick={() => setMoreOpen(x => !x)}
+                className="w-7 h-7 flex items-center justify-center rounded-lg border border-[#dcdfe6] text-[#9ca3af] hover:bg-[#f8f9fb] hover:text-[#111] transition-colors">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="4" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/></svg>
+              </button>
+              {moreOpen && (
+                <>
+                  <div className="fixed inset-0 z-30" onClick={() => setMoreOpen(false)} />
+                  <div className="absolute top-9 right-0 z-40 bg-white border border-[#e5e7eb] rounded-xl shadow-lg py-1 w-44">
+                    <button onClick={() => { onDuplicate(); setMoreOpen(false); }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs [font-family:'Inter',Helvetica] text-[#111] hover:bg-[#f6f8fa] transition-colors">
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="9" height="9" rx="1.5" stroke="#6b7280" strokeWidth="1.3"/><path d="M11 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1" stroke="#6b7280" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                      Duplicate
+                    </button>
+                    <button onClick={() => { onDelete(); setMoreOpen(false); }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs [font-family:'Inter',Helvetica] text-red-500 hover:bg-red-50 transition-colors">
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M3 5h10M6 5V3h4v2M7 8v4M9 8v4M4 5l.8 8h6.4L12 5H4z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                      Delete
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -2035,12 +2039,14 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
                   )}
                   {/* 3-dots version menu */}
                   <VersionMoreMenu isDraft={activeVersion.status === "Draft"} onNewVersion={addVersion} />
-                  {/* Create Scenario + primary action on same line */}
-                  <button onClick={newScenario}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
-                    <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
-                    Create Scenario
-                  </button>
+                  {/* Create Scenario — hidden for ops */}
+                  {role !== "ops" && (
+                    <button onClick={newScenario}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">
+                      <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+                      Create Scenario
+                    </button>
+                  )}
                   {activeVersion.status === "Draft" ? (
                     <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">Finalize Version</button>
                   ) : (
