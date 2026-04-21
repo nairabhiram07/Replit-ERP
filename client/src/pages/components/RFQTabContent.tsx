@@ -1173,6 +1173,14 @@ const CommercialsSections = ({
   );
 };
 
+/* Stable section wrapper — defined outside EditDrawer so React never remounts children */
+const DrawerSection = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div>
+    <p className="[font-family:'Inter',Helvetica] font-bold text-[10px] uppercase tracking-wider text-[#9ca3af] mb-3">{label}</p>
+    {children}
+  </div>
+);
+
 /* ─── Edit Drawer ─── */
 const EditDrawer = ({
   clubId, scenario, onSummaryChange, onClose, role, opsChanges,
@@ -1191,13 +1199,6 @@ const EditDrawer = ({
     "sample-execution": "Sample & Execution",
     "commercials":      "Commercials & Notes",
   };
-
-  const Section = ({ label, children }: { label: string; children: ReactNode }) => (
-    <div>
-      <p className="[font-family:'Inter',Helvetica] font-bold text-[10px] uppercase tracking-wider text-[#9ca3af] mb-3">{label}</p>
-      {children}
-    </div>
-  );
 
   const isPreSales     = role !== "ops";
   const hasDiffCapability = clubId === "sample-execution" || clubId === "commercials";
@@ -1262,54 +1263,54 @@ const EditDrawer = ({
         <div className="flex-1 overflow-y-auto px-5 py-5">
           {/* Study Design */}
           <div className={clubId === "study-design" ? "space-y-6" : "hidden"}>
-            <Section label="Methodology & Mode">
+            <DrawerSection label="Methodology & Mode">
               <MethodologySection defaultMethodology={scenario.methodology} onChange={s => onSummaryChange("Methodology", s)} seed={scenario.seed?.Methodology} />
-            </Section>
+            </DrawerSection>
             <div className="border-t border-[#f0f2f5] pt-5">
-              <Section label="Audience & Target Group">
+              <DrawerSection label="Audience & Target Group">
                 <AudienceSection onChange={s => onSummaryChange("Audience", s)} seed={scenario.seed?.Audience} />
-              </Section>
+              </DrawerSection>
             </div>
             <div className="border-t border-[#f0f2f5] pt-5">
-              <Section label="Incidence & Qualification">
+              <DrawerSection label="Incidence & Qualification">
                 <IncidenceSection onChange={s => onSummaryChange("Incidence", s)} seed={scenario.seed?.Incidence} />
-              </Section>
+              </DrawerSection>
             </div>
             <div className="border-t border-[#f0f2f5] pt-5">
-              <Section label="LOI & Interview Length">
+              <DrawerSection label="LOI & Interview Length">
                 <LOISection onChange={s => onSummaryChange("LOI", s)} seed={scenario.seed?.LOI} />
-              </Section>
+              </DrawerSection>
             </div>
             <div className="border-t border-[#f0f2f5] pt-5">
-              <Section label="Geography">
+              <DrawerSection label="Geography">
                 <GeographySection onChange={s => onSummaryChange("Geography", s)} seed={scenario.seed?.Geography} />
-              </Section>
+              </DrawerSection>
             </div>
           </div>
 
           {/* Sample & Execution */}
           <div className={clubId === "sample-execution" ? "space-y-6" : "hidden"}>
-            <Section label="Sample & Completes">
+            <DrawerSection label="Sample & Completes">
               <SampleSection onChange={s => onSummaryChange("Sample", s)} seed={scenario.seed?.Sample} />
               <InlineHint type="Sample" secs={secs} opsChanges={opsChanges} isPreSales={isPreSales} hasDiffCapability={hasDiffCapability} />
-            </Section>
+            </DrawerSection>
             <div className="border-t border-[#f0f2f5] pt-5">
-              <Section label="Quota Builder">
+              <DrawerSection label="Quota Builder">
                 <QuotaBuilderSection onChange={s => onSummaryChange("Quota Builder", s)} seed={scenario.seed?.["Quota Builder"]} />
                 <InlineHint type="Quota Builder" secs={secs} opsChanges={opsChanges} isPreSales={isPreSales} hasDiffCapability={hasDiffCapability} />
-              </Section>
+              </DrawerSection>
             </div>
             <div className="border-t border-[#f0f2f5] pt-5">
-              <Section label="Timeline">
+              <DrawerSection label="Timeline">
                 <TimelineSection onChange={s => onSummaryChange("Timeline", s)} seed={scenario.seed?.Timeline} />
                 <InlineHint type="Timeline" secs={secs} opsChanges={opsChanges} isPreSales={isPreSales} hasDiffCapability={hasDiffCapability} />
-              </Section>
+              </DrawerSection>
             </div>
             <div className="border-t border-[#f0f2f5] pt-5">
-              <Section label="Feasibility">
+              <DrawerSection label="Feasibility">
                 <FeasibilitySection onChange={s => onSummaryChange("Feasibility", s)} seed={scenario.seed?.Feasibility} />
                 <InlineHint type="Feasibility" secs={secs} opsChanges={opsChanges} isPreSales={isPreSales} hasDiffCapability={hasDiffCapability} />
-              </Section>
+              </DrawerSection>
             </div>
           </div>
 
