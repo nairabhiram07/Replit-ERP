@@ -1835,6 +1835,48 @@ const RFP_SCENARIOS_MAP: Record<string, Scenario[]> = {
   ],
 };
 
+/* ─── 3-dots version menu (must live outside RFQTabContent to satisfy Rules of Hooks) ─── */
+const VersionMoreMenu = ({ isDraft, onNewVersion }: { isDraft: boolean; onNewVersion: () => void }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen(p => !p)}
+        className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#dcdfe6] bg-white text-[#6b7280] hover:bg-[#f8f9fb] hover:text-[#111] transition-colors"
+      >
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+          <circle cx="8" cy="3.5" r="1.3"/>
+          <circle cx="8" cy="8"   r="1.3"/>
+          <circle cx="8" cy="12.5" r="1.3"/>
+        </svg>
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 top-9 z-50 bg-white border border-[#e5e7eb] rounded-xl shadow-xl w-44 py-1 overflow-hidden">
+            {isDraft && (
+              <button
+                onClick={() => { setOpen(false); }}
+                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-[12px] [font-family:'Inter',Helvetica] text-[#111] hover:bg-[#f5f3ff] transition-colors"
+              >
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                Edit RFQ
+              </button>
+            )}
+            <button
+              onClick={() => { setOpen(false); onNewVersion(); }}
+              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-[12px] [font-family:'Inter',Helvetica] text-[#111] hover:bg-[#f5f3ff] transition-colors"
+            >
+              <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><rect x="2" y="2" width="10" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M5 2v10M2 5h3M2 9h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+              Duplicate Version
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
 /* ─── Main exported component ─── */
 export type AppRole = "pre-sales" | "ops";
 
@@ -1895,48 +1937,6 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
       sentToOps:false, assignedOps:[],
       sections: defaultSections(),
     }]);
-  };
-
-  /* ─── 3-dots version menu ─── */
-  const VersionMoreMenu = ({ isDraft, onNewVersion }: { isDraft: boolean; onNewVersion: () => void }) => {
-    const [open, setOpen] = useState(false);
-    return (
-      <div className="relative">
-        <button
-          onClick={() => setOpen(p => !p)}
-          className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#dcdfe6] bg-white text-[#6b7280] hover:bg-[#f8f9fb] hover:text-[#111] transition-colors"
-        >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
-            <circle cx="8" cy="3.5" r="1.3"/>
-            <circle cx="8" cy="8"   r="1.3"/>
-            <circle cx="8" cy="12.5" r="1.3"/>
-          </svg>
-        </button>
-        {open && (
-          <>
-            <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-            <div className="absolute right-0 top-9 z-50 bg-white border border-[#e5e7eb] rounded-xl shadow-xl w-44 py-1 overflow-hidden">
-              {isDraft && (
-                <button
-                  onClick={() => { setOpen(false); }}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-[12px] [font-family:'Inter',Helvetica] text-[#111] hover:bg-[#f5f3ff] transition-colors"
-                >
-                  <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  Edit RFQ
-                </button>
-              )}
-              <button
-                onClick={() => { setOpen(false); onNewVersion(); }}
-                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-[12px] [font-family:'Inter',Helvetica] text-[#111] hover:bg-[#f5f3ff] transition-colors"
-              >
-                <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><rect x="2" y="2" width="10" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M5 2v10M2 5h3M2 9h3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-                Duplicate Version
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    );
   };
 
   return (

@@ -474,8 +474,9 @@ const ScenarioReviewCard = ({
 }) => {
   const [expanded, setExpanded] = useState(true);
   const mc = scenario.methodology ? methodologyColors[scenario.methodology] : null;
-  const reviewed = scenario.components.filter(c => reviews[`${scenario.id}-${c.type}`]?.feasibility !== null && reviews[`${scenario.id}-${c.type}`]?.feasibility !== undefined).length;
-  const total    = scenario.components.length;
+  const comps    = scenario.components ?? [];
+  const reviewed = comps.filter(c => reviews[`${scenario.id}-${c.type}`]?.feasibility !== null && reviews[`${scenario.id}-${c.type}`]?.feasibility !== undefined).length;
+  const total    = comps.length;
 
   return (
     <div className="bg-white border border-[#e5e7eb] rounded-xl overflow-hidden">
@@ -507,7 +508,7 @@ const ScenarioReviewCard = ({
 
       {expanded && (
         <div className="p-4 space-y-3">
-          {scenario.components.map(c => (
+          {comps.map(c => (
             <CompReviewCard
               key={c.id}
               compType={c.type}
@@ -534,7 +535,7 @@ const SummaryBar = ({
   submitted: boolean;
 }) => {
   let feasible = 0, notFeasible = 0, needsDiscussion = 0, pending = 0;
-  scenarios.forEach(s => s.components.forEach(c => {
+  scenarios.forEach(s => (s.components ?? []).forEach(c => {
     const r = reviews[`${s.id}-${c.type}`];
     if (!r || r.feasibility === null) { pending++; return; }
     if (r.feasibility === "feasible")         feasible++;
@@ -616,7 +617,7 @@ export const RFQOpsView = ({
 }) => {
   const initReviews = (): Record<string, CompReview> => {
     const out: Record<string, CompReview> = {};
-    scenarios.forEach(s => s.components.forEach(c => {
+    scenarios.forEach(s => (s.components ?? []).forEach(c => {
       out[`${s.id}-${c.type}`] = { feasibility: null, suggestedValue: "", note: "" };
     }));
     return out;
