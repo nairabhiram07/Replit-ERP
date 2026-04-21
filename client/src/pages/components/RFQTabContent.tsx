@@ -985,8 +985,16 @@ const EditDrawer = ({
 }) => {
   const [showDiff, setShowDiff] = useState(false);
 
-  // Reset to edit mode whenever a different club is opened
-  useEffect(() => { setShowDiff(false); }, [clubId]);
+  // Reset to edit mode when switching clubs; auto-jump to diff for pre-sales when ops changes exist
+  useEffect(() => {
+    const isDiffClub = clubId === "sample-execution" || clubId === "commercials";
+    if (!isDiffClub) { setShowDiff(false); return; }
+    const scs = scenario.sections ?? defaultSections();
+    const anyChange = Object.keys(opsChanges ?? {}).some(
+      k => (opsChanges as Record<string, string>)[k] !== scs[k as ComponentType]?.summary
+    );
+    setShowDiff(role === "pre-sales" && anyChange);
+  }, [clubId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const titles: Record<ClubId, string> = {
     "study-design":     "Study Design",
@@ -1001,7 +1009,9 @@ const EditDrawer = ({
     </div>
   );
 
-  const isOpsEditable = role === "ops" && (clubId === "sample-execution" || clubId === "commercials");
+  const isPreSales     = role !== "ops";
+  const hasDiffCapability = clubId === "sample-execution" || clubId === "commercials";
+  const isOpsEditable  = !isPreSales && hasDiffCapability; // kept for footer/label compat
   const secs = scenario.sections ?? defaultSections();
 
   /* field definitions for diff panel */
@@ -1043,12 +1053,16 @@ const EditDrawer = ({
         <div className="px-5 py-4 border-b border-[#e5e7eb] flex items-center justify-between flex-shrink-0 gap-3">
           <div className="min-w-0 flex-1">
             <p className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm">
-              {isOpsEditable ? (showDiff ? "Diff View — " : "Propose Changes — ") : "Edit "}{clubId ? titles[clubId] : ""}
+              {hasDiffCapability
+                ? isPreSales
+                  ? showDiff ? `Review Ops Changes — ${clubId ? titles[clubId] : ""}` : `Edit ${clubId ? titles[clubId] : ""}`
+                  : showDiff ? `Diff View — ${clubId ? titles[clubId] : ""}` : `Propose Changes — ${clubId ? titles[clubId] : ""}`
+                : `Edit ${clubId ? titles[clubId] : ""}`}
             </p>
             <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-0.5 truncate">{scenario.name}</p>
           </div>
-          {/* Diff / Edit toggle pill — ops only, clubs 2 & 3 */}
-          {isOpsEditable && (
+          {/* Diff / Edit toggle pill — clubs 2 & 3 for both roles */}
+          {hasDiffCapability && (
             <div className="flex items-center flex-shrink-0 rounded-lg border border-[#e5e7eb] overflow-hidden bg-[#f8f9fb] p-0.5 gap-0.5">
               <button
                 onClick={() => setShowDiff(false)}
@@ -1065,7 +1079,7 @@ const EditDrawer = ({
                   <rect x="1" y="4" width="12" height="2" rx="1" fill="currentColor" opacity="0.35"/>
                   <rect x="1" y="8" width="8" height="2" rx="1" fill="currentColor"/>
                 </svg>
-                Diff
+                {isPreSales ? "Ops Review" : "Diff"}
                 {hasDiffChanges && <span className="w-1.5 h-1.5 rounded-full bg-[#f59e0b] flex-shrink-0" />}
               </button>
             </div>
@@ -1075,8 +1089,8 @@ const EditDrawer = ({
           </button>
         </div>
 
-        {/* ── Diff panel (ops view, clubs 2 & 3) ── */}
-        {isOpsEditable && showDiff && (
+        {/* ── Diff panel (clubs 2 & 3, both roles) ── */}
+        {hasDiffCapability && showDiff && (
           <div className="flex-1 overflow-y-auto px-5 py-5 space-y-3">
             {/* legend */}
             <div className="flex items-center gap-4 px-3 py-2 bg-[#f8f9fb] border border-[#e5e7eb] rounded-lg mb-4">
@@ -1174,7 +1188,7 @@ const EditDrawer = ({
         )}
 
         {/* Drawer body — all 3 clubs always mounted; shown/hidden via class for state persistence */}
-        <div className={`flex-1 overflow-y-auto px-5 py-5 ${isOpsEditable && showDiff ? "hidden" : ""}`}>
+        <div className={`flex-1 overflow-y-auto px-5 py-5 ${hasDiffCapability && showDiff ? "hidden" : ""}`}>
           {/* Study Design */}
           <div className={clubId === "study-design" ? "space-y-6" : "hidden"}>
             <Section label="Methodology & Mode">
@@ -1303,20 +1317,41 @@ const EditDrawer = ({
 
         {/* Drawer footer */}
         <div className="px-5 py-4 border-t border-[#e5e7eb] flex items-center justify-between gap-2 flex-shrink-0">
-          {isOpsEditable && showDiff ? (
+          {/* Left: change count label */}
+          {hasDiffCapability && showDiff ? (
             <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
               {hasDiffChanges
-                ? `${diffFields.filter(f => opsChanges?.[f.type] !== undefined && opsChanges?.[f.type] !== secs[f.type]?.summary).length} change${diffFields.filter(f => opsChanges?.[f.type] !== undefined && opsChanges?.[f.type] !== secs[f.type]?.summary).length !== 1 ? "s" : ""} proposed`
-                : "No changes proposed yet"}
+                ? `${diffFields.filter(f => opsChanges?.[f.type] !== undefined && opsChanges?.[f.type] !== secs[f.type]?.summary).length} change${diffFields.filter(f => opsChanges?.[f.type] !== undefined && opsChanges?.[f.type] !== secs[f.type]?.summary).length !== 1 ? "s" : ""} proposed by Ops`
+                : "No Ops changes yet"}
             </p>
           ) : (
             <span />
           )}
+
           <div className="flex items-center gap-2">
+            {/* Pre-sales in diff mode: Accept All / Reject All */}
+            {isPreSales && showDiff && hasDiffCapability && hasDiffChanges && (
+              <>
+                <button onClick={onClose}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#fca5a5] text-[#dc2626] hover:bg-[#fef2f2] transition-colors">
+                  <svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M2 2l8 8M10 2L2 10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>
+                  Reject All
+                </button>
+                <button onClick={onClose}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#16a34a] hover:bg-[#15803d] text-white transition-colors">
+                  <svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  Accept All
+                </button>
+              </>
+            )}
+
+            {/* Cancel / Close */}
             <button onClick={onClose} className="px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
-              {isOpsEditable && showDiff ? "Close" : "Cancel"}
+              {hasDiffCapability && showDiff ? "Close" : "Cancel"}
             </button>
-            {(!isOpsEditable || !showDiff) && (
+
+            {/* Save — only in edit mode */}
+            {!(hasDiffCapability && showDiff) && (
               <button
                 onClick={onClose}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors"
