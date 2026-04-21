@@ -870,7 +870,7 @@ const ClubCard = ({
               <svg width="9" height="9" viewBox="0 0 14 14" fill="none">
                 <path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
-              Edit
+              {role === "ops" ? "Propose" : "Edit"}
             </button>
           )}
         </div>
@@ -1069,7 +1069,7 @@ const EditDrawer = ({
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] [font-family:'Inter',Helvetica] font-medium transition-all ${!showDiff ? "bg-white shadow-sm text-[#111] border border-[#e5e7eb]" : "text-[#6b7280] hover:text-[#111]"}`}
               >
                 <svg width="10" height="10" viewBox="0 0 14 14" fill="none"><path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                Edit
+                {isPreSales ? "Edit" : "Propose"}
               </button>
               <button
                 onClick={() => setShowDiff(true)}
@@ -1531,17 +1531,26 @@ const ScenarioCard = ({
 
         {/* Right actions */}
         <div className="flex items-center gap-2 flex-shrink-0">
-          {/* Send to Ops */}
-          {scenario.status !== "Sent to Ops" ? (
-            <button onClick={() => setShowSendModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
-              <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M14 2L8.5 14l-2-5-5-2L14 2z" stroke="white" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              Send to Ops
-            </button>
-          ) : (
-            <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] [font-family:'Inter',Helvetica] font-medium bg-[#dbeafe] text-[#1e40af]">
-              <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#1e40af" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              Sent
+          {/* Pre-sales: Send to Ops flow */}
+          {role !== "ops" && (
+            scenario.status !== "Sent to Ops" ? (
+              <button onClick={() => setShowSendModal(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
+                <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M14 2L8.5 14l-2-5-5-2L14 2z" stroke="white" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                Send to Ops
+              </button>
+            ) : (
+              <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] [font-family:'Inter',Helvetica] font-medium bg-[#dbeafe] text-[#1e40af]">
+                <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#1e40af" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                Sent
+              </span>
+            )
+          )}
+          {/* Ops: show change count badge if any proposals made */}
+          {role === "ops" && opsChangeCount > 0 && (
+            <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] [font-family:'Inter',Helvetica] font-medium bg-[#fffbeb] border border-[#fde68a] text-[#92400e]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#f59e0b]" />
+              {opsChangeCount} change{opsChangeCount !== 1 ? "s" : ""} proposed
             </span>
           )}
 
@@ -1998,12 +2007,11 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
                 <>
                   <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#ede9fe] border border-[#c4b5fd] text-[11px] [font-family:'Inter',Helvetica] text-[#5b21b6] font-medium">
                     <svg width="9" height="9" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="#7c3aed" strokeWidth="1.2"/><path d="M5 3v2.5M5 7h.01" stroke="#7c3aed" strokeWidth="1.2" strokeLinecap="round"/></svg>
-                    Review Mode
+                    Ops Proposal Mode
                   </span>
-                  <button className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors whitespace-nowrap">Return to Pre-sales</button>
                   <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#2e256a] hover:bg-[#231c58] text-white transition-colors whitespace-nowrap">
-                    <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M2 9l5 5L16 4" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                    Submit Review
+                    <svg width="11" height="11" viewBox="0 0 18 18" fill="none"><path d="M14 2L8.5 14l-2-5-5-2L14 2z" stroke="white" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    Submit Proposal
                   </button>
                 </>
               ) : (
@@ -2036,68 +2044,77 @@ export const RFQTabContent = ({ rfpId, role = "pre-sales" }: { rfpId: string; ro
           </div>
         </div>
 
-        {role === "ops" ? (
-          <RFQOpsView scenarios={scenarios as any} activeVersion={activeVersion} />
-        ) : (
-          <>
-            {/* Changes Suggested banner */}
-            {activeVersion.status === "Changes Suggested" && (
-              <div className="flex items-center gap-3 p-3.5 bg-[#fffbeb] border border-[#fcd34d] rounded-xl">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className="flex-shrink-0"><circle cx="10" cy="10" r="9" stroke="#f59e0b" strokeWidth="1.5"/><path d="M10 6v4M10 13h.01" stroke="#f59e0b" strokeWidth="1.5" strokeLinecap="round"/></svg>
-                <div className="flex-1 min-w-0">
-                  <p className="[font-family:'Inter',Helvetica] font-semibold text-[#92400e] text-xs">Ops suggested changes on this version</p>
-                  <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#b45309]">Review highlighted fields and accept or reject each change before creating a new version.</p>
-                </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <button onClick={() => setShowVCModal(true)} className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#fcd34d] text-[#92400e] hover:bg-[#fffbeb] transition-colors">View Changes</button>
-                  <button onClick={addVersion} className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-[#f59e0b] text-white hover:bg-[#d97706] transition-colors whitespace-nowrap">
-                    Accept All &amp; Create v{versions.length + 1}
-                  </button>
-                </div>
+        <>
+          {/* Changes Suggested banner — pre-sales only */}
+          {role !== "ops" && activeVersion.status === "Changes Suggested" && (
+            <div className="flex items-center gap-3 p-3.5 bg-[#fffbeb] border border-[#fcd34d] rounded-xl">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className="flex-shrink-0"><circle cx="10" cy="10" r="9" stroke="#f59e0b" strokeWidth="1.5"/><path d="M10 6v4M10 13h.01" stroke="#f59e0b" strokeWidth="1.5" strokeLinecap="round"/></svg>
+              <div className="flex-1 min-w-0">
+                <p className="[font-family:'Inter',Helvetica] font-semibold text-[#92400e] text-xs">Ops suggested changes on this version</p>
+                <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#b45309]">Review highlighted fields and accept or reject each change before creating a new version.</p>
               </div>
-            )}
-
-            {/* Scenarios section */}
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <h3 className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Scenarios</h3>
-                  <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] mt-0.5">Each scenario defines a distinct sample configuration.</p>
-                </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <button onClick={() => setShowVCModal(true)} className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-white border border-[#fcd34d] text-[#92400e] hover:bg-[#fffbeb] transition-colors">View Changes</button>
+                <button onClick={addVersion} className="px-3 py-1.5 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium bg-[#f59e0b] text-white hover:bg-[#d97706] transition-colors whitespace-nowrap">
+                  Accept All &amp; Create v{versions.length + 1}
+                </button>
               </div>
+            </div>
+          )}
 
-              {scenarios.length === 0 ? (
-                <div className="flex flex-col items-center py-16 text-center bg-white border border-[#e5e7eb] rounded-xl">
-                  <div className="w-12 h-12 rounded-xl bg-[#f0ebff] flex items-center justify-center mb-3">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-                  </div>
-                  <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm mb-1">No scenarios yet</p>
-                  <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] max-w-xs mb-4">Create a scenario to start configuring audience, methodology, geography, and sample requirements.</p>
+          {/* Ops info banner */}
+          {role === "ops" && (
+            <div className="flex items-center gap-3 p-3.5 bg-[#ede9fe] border border-[#c4b5fd] rounded-xl">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" className="flex-shrink-0"><circle cx="10" cy="10" r="9" stroke="#7c3aed" strokeWidth="1.5"/><path d="M10 6v4M10 13h.01" stroke="#7c3aed" strokeWidth="1.5" strokeLinecap="round"/></svg>
+              <div className="flex-1 min-w-0">
+                <p className="[font-family:'Inter',Helvetica] font-semibold text-[#5b21b6] text-xs">Ops proposal mode</p>
+                <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#6d28d9]">Study Design is read-only. Open Sample &amp; Execution or Commercials &amp; Notes to propose changes — they go back to pre-sales for review.</p>
+              </div>
+            </div>
+          )}
+
+          {/* Scenarios section */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <h3 className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm">Scenarios</h3>
+                <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] mt-0.5">Each scenario defines a distinct sample configuration.</p>
+              </div>
+            </div>
+
+            {scenarios.length === 0 ? (
+              <div className="flex flex-col items-center py-16 text-center bg-white border border-[#e5e7eb] rounded-xl">
+                <div className="w-12 h-12 rounded-xl bg-[#f0ebff] flex items-center justify-center mb-3">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6100ff" strokeWidth="1.5" strokeLinecap="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                </div>
+                <p className="[font-family:'Inter',Helvetica] font-semibold text-[#111] text-sm mb-1">No scenarios yet</p>
+                <p className="[font-family:'Inter',Helvetica] text-xs text-[#9ca3af] max-w-xs mb-4">Create a scenario to start configuring audience, methodology, geography, and sample requirements.</p>
+                {role !== "ops" && (
                   <button onClick={newScenario}
                     className="flex items-center gap-2 px-4 py-2 bg-[#6100ff] hover:bg-[#4b00cc] rounded-lg text-white text-xs [font-family:'Inter',Helvetica] font-medium transition-colors">
                     <svg width="12" height="12" viewBox="0 0 18 18" fill="none"><path d="M9 3v12M3 9h12" stroke="white" strokeWidth="1.6" strokeLinecap="round"/></svg>
                     Create Scenario
                   </button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {scenarios.map(s => (
-                    <ScenarioCard
-                      key={s.id}
-                      scenario={s}
-                      role={role}
-                      onToggle={() => toggleScenario(s.id)}
-                      onSummaryChange={(type, summary) => updateSummary(s.id, type, summary)}
-                      onUpdateScenario={patch => updateScenario(s.id, patch)}
-                      onDuplicate={() => dupScenario(s.id)}
-                      onDelete={() => delScenario(s.id)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </>
-        )}
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {scenarios.map(s => (
+                  <ScenarioCard
+                    key={s.id}
+                    scenario={s}
+                    role={role}
+                    onToggle={() => toggleScenario(s.id)}
+                    onSummaryChange={(type, summary) => updateSummary(s.id, type, summary)}
+                    onUpdateScenario={patch => updateScenario(s.id, patch)}
+                    onDuplicate={() => dupScenario(s.id)}
+                    onDelete={() => delScenario(s.id)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </>
       </div>
 
       {showViewChanges && (
