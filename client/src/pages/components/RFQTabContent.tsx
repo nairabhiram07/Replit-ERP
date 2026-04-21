@@ -6,7 +6,7 @@ import { RFQOpsView } from "./RFQOpsView";
 type VersionStatus = "Draft" | "Sent to Ops" | "Under Review" | "Changes Suggested" | "Finalized" | "Sent to Client";
 type ScenarioStatus = "Draft" | "Sent to Ops" | "Reviewed" | "Needs Changes";
 type Methodology = "CATI" | "CAPI" | "CAWI" | null;
-type ComponentType = "Audience" | "Incidence" | "Methodology" | "LOI" | "Geography" | "Quota Builder" | "Sample" | "Timeline" | "Feasibility";
+type ComponentType = "Audience" | "Incidence" | "Methodology" | "LOI" | "Geography" | "Quota Builder" | "Sample" | "Timeline" | "Feasibility" | "CPI" | "Fees" | "Totals";
 
 interface OpsUser { id: string; name: string; role: string; initials: string; color: string }
 interface ScenarioSection { expanded: boolean; summary: string }
@@ -54,6 +54,9 @@ const defaultSections = (): Record<ComponentType, ScenarioSection> => ({
   "Sample":       { expanded: false, summary: "" },
   "Timeline":     { expanded: false, summary: "" },
   "Feasibility":  { expanded: false, summary: "" },
+  "CPI":          { expanded: false, summary: "" },
+  "Fees":         { expanded: false, summary: "" },
+  "Totals":       { expanded: false, summary: "" },
 });
 
 const seededSections = (data: Partial<Record<ComponentType, string>>): Record<ComponentType, ScenarioSection> => {
@@ -101,7 +104,7 @@ const initScenarios: Scenario[] = [
 
 /* ─── Ordered component list ─── */
 const ALL_COMP_TYPES: ComponentType[] = [
-  "Methodology","Audience","Incidence","LOI","Geography","Quota Builder","Sample","Timeline","Feasibility",
+  "Methodology","Audience","Incidence","LOI","Geography","Quota Builder","Sample","Timeline","Feasibility","CPI","Fees","Totals",
 ];
 
 const compMeta: Record<ComponentType, { icon: string; label: string; placeholder: string }> = {
@@ -114,6 +117,9 @@ const compMeta: Record<ComponentType, { icon: string; label: string; placeholder
   "Sample":       { icon: "🔢", label: "SAMPLE & COMPLETES",         placeholder: "Set target N-size" },
   "Timeline":     { icon: "📅", label: "TIMELINE",                   placeholder: "Set fieldwork dates" },
   "Feasibility":  { icon: "✅", label: "FEASIBILITY",                placeholder: "Ops feasibility notes" },
+  "CPI":          { icon: "💰", label: "CPI / COST NOTES",           placeholder: "Cost per interview" },
+  "Fees":         { icon: "📋", label: "ADDITIONAL FEES",            placeholder: "Fees breakdown" },
+  "Totals":       { icon: "📈", label: "TOTALS & MARGIN",            placeholder: "Total project cost" },
 };
 
 /* ─── Color maps ─── */
@@ -949,24 +955,219 @@ const ClubCard = ({
 
         {/* Commercials — ops compare view */}
         {clubId === "commercials" && isOpsComparable && (
-          <div className="space-y-1.5">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg bg-[#f8f9fb] border border-[#e5e7eb] px-3 py-2">
-                <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#9ca3af] uppercase tracking-wider mb-1.5">Current</p>
-                <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280] italic">Not yet set</p>
-              </div>
-              <div className="rounded-lg bg-[#f0fdf4] border border-[#bbf7d0] px-3 py-2">
-                <p className="[font-family:'Inter',Helvetica] text-[10px] font-semibold text-[#166534] uppercase tracking-wider mb-1.5">Ops Proposed</p>
-                <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280] italic">Click Edit to add</p>
-              </div>
-            </div>
+          <div className="space-y-2">
+            {([ ["💰","CPI"], ["📋","Fees"], ["📈","Totals"] ] as [string, ComponentType][]).map(([icon, type]) => {
+              const original = secs[type]?.summary;
+              const proposed = opsChanges?.[type];
+              const changed  = proposed !== undefined && proposed !== original;
+              if (!original && !proposed) return null;
+              return (
+                <div key={type} className={`rounded-lg px-2.5 py-1.5 ${changed ? "bg-[#fffbeb] border border-[#fde68a]" : ""}`}>
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-[11px] flex-shrink-0">{icon}</span>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      {changed ? (
+                        <>
+                          <p className="text-[11px] [font-family:'Inter',Helvetica] text-[#dc2626] line-through leading-snug truncate">{original}</p>
+                          <p className="text-[11px] [font-family:'Inter',Helvetica] text-[#166534] font-medium leading-snug truncate">{proposed}</p>
+                        </>
+                      ) : (
+                        <p className="text-[12px] [font-family:'Inter',Helvetica] text-[#374151] leading-snug truncate">{original}</p>
+                      )}
+                    </div>
+                    {changed && <span className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-[#f59e0b] mt-1" />}
+                  </div>
+                </div>
+              );
+            })}
+            {!secs["CPI"]?.summary && !secs["Fees"]?.summary && !secs["Totals"]?.summary && !opsChanges?.["CPI"] && (
+              <p className="text-[11px] text-[#bfc4cc] [font-family:'Inter',Helvetica] italic">Click Propose to add commercial details</p>
+            )}
           </div>
         )}
 
         {/* Commercials — pre-sales view */}
         {clubId === "commercials" && !isOpsComparable && (
-          <p className="text-[11px] text-[#bfc4cc] [font-family:'Inter',Helvetica] italic">Cost breakdown and notes will appear here — click Edit to add</p>
+          secs["CPI"]?.summary || secs["Fees"]?.summary || secs["Totals"]?.summary ? (
+            <>
+              {secs["CPI"]?.summary    && <SummaryRow icon="💰" text={secs["CPI"]?.summary} />}
+              {secs["Fees"]?.summary   && <SummaryRow icon="📋" text={secs["Fees"]?.summary} />}
+              {secs["Totals"]?.summary && <SummaryRow icon="📈" text={secs["Totals"]?.summary} />}
+            </>
+          ) : (
+            <p className="text-[11px] text-[#bfc4cc] [font-family:'Inter',Helvetica] italic">Cost breakdown will appear here — click Edit to add</p>
+          )
         )}
+      </div>
+    </div>
+  );
+};
+
+/* ─── Inline diff annotation shown below each form section in clubs 2 & 3 ─── */
+const InlineHint = ({
+  type, secs, opsChanges, isPreSales, hasDiffCapability,
+}: {
+  type: ComponentType;
+  secs: Record<ComponentType, ScenarioSection>;
+  opsChanges?: Partial<Record<ComponentType, string>>;
+  isPreSales: boolean;
+  hasDiffCapability: boolean;
+}) => {
+  if (!hasDiffCapability) return null;
+  const original = secs[type]?.summary;
+  const proposed = opsChanges?.[type];
+  const changed  = proposed !== undefined && proposed !== original;
+  if (!changed) return null;
+
+  if (!isPreSales) {
+    // Ops: show what the original value was
+    return (
+      <div className="mt-2 flex items-center gap-1.5 px-2.5 py-1.5 bg-[#fef9c3] border border-[#fde68a] rounded-lg">
+        <svg width="9" height="9" viewBox="0 0 12 12" fill="none" className="flex-shrink-0 text-[#92400e]"><path d="M6 2v4l2.5 2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/><circle cx="6" cy="6" r="5" stroke="currentColor" strokeWidth="1.3"/></svg>
+        <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#92400e] leading-snug">
+          <span className="font-semibold">Original:</span> {original || "—"}
+        </p>
+      </div>
+    );
+  } else {
+    // Pre-sales: show what ops has proposed
+    return (
+      <div className="mt-2 flex items-center gap-1.5 px-2.5 py-1.5 bg-[#dcfce7] border border-[#86efac] rounded-lg">
+        <svg width="9" height="9" viewBox="0 0 12 12" fill="none" className="flex-shrink-0 text-[#166534]"><path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#166534] leading-snug">
+          <span className="font-semibold">Ops proposed:</span> {proposed}
+        </p>
+      </div>
+    );
+  }
+};
+
+/* ─── Commercials form sections — wired to onSummaryChange ─── */
+const CommercialsSections = ({
+  clubId, secs, opsChanges, isPreSales, hasDiffCapability, onSummaryChange,
+}: {
+  clubId: ClubId | null;
+  secs: Record<ComponentType, ScenarioSection>;
+  opsChanges?: Partial<Record<ComponentType, string>>;
+  isPreSales: boolean;
+  hasDiffCapability: boolean;
+  onSummaryChange: (type: ComponentType, s: string) => void;
+}) => {
+  const inputCls = "w-full px-3 py-2 rounded-lg border border-[#dcdfe6] text-[12px] [font-family:'Inter',Helvetica] text-[#111] placeholder-[#bfc4cc] outline-none focus:border-[#6100ff] focus:ring-1 focus:ring-[#6100ff]/20 transition-colors bg-white";
+  const textareaCls = `${inputCls} resize-none min-h-[80px]`;
+
+  const [cpi, setCpi]       = useState("");
+  const [currency, setCurr] = useState("USD");
+  const [translation, setTr]= useState("");
+  const [scripting, setSc]  = useState("");
+  const [incentives, setIn] = useState("");
+  const [setup, setSe]      = useState("");
+  const [dataProc, setDp]   = useState("");
+  const [other, setOt]      = useState("");
+  const [total, setTo]      = useState("");
+  const [margin, setMa]     = useState("");
+  const [notes, setNo]      = useState("");
+
+  const emitCpi   = (c: string, cur: string) => onSummaryChange("CPI", c   ? `CPI: $${c} · ${cur}` : "");
+  const emitFees  = (t: string, s: string, i: string, se: string, d: string, o: string) => {
+    const total = [t,s,i,se,d,o].reduce((a, v) => a + (parseFloat(v)||0), 0);
+    onSummaryChange("Fees", total > 0 ? `Fees: $${total.toLocaleString()} total` : "");
+  };
+  const emitTotals = (to: string, ma: string) => onSummaryChange("Totals", to ? `Total: $${parseFloat(to).toLocaleString()} · Margin: ${ma || "—"}%` : "");
+
+  const FieldLabel = ({ children }: { children: ReactNode }) => (
+    <p className="[font-family:'Inter',Helvetica] font-semibold text-[11px] text-[#374151] mb-1">{children}</p>
+  );
+  const SectionHead = ({ label }: { label: string }) => (
+    <p className="[font-family:'Inter',Helvetica] font-bold text-[10px] uppercase tracking-wider text-[#9ca3af] mb-3">{label}</p>
+  );
+
+  if (clubId !== "commercials") return null;
+  return (
+    <div className="space-y-0">
+      <div>
+        <SectionHead label="Cost Per Interview (CPI)" />
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <FieldLabel>CPI ($ per complete)</FieldLabel>
+            <input type="number" className={inputCls} placeholder="e.g. 55" value={cpi}
+              onChange={e => { setCpi(e.target.value); emitCpi(e.target.value, currency); }} />
+          </div>
+          <div>
+            <FieldLabel>Currency</FieldLabel>
+            <div className="relative">
+              <select className={`${inputCls} appearance-none pr-8 cursor-pointer`} value={currency}
+                onChange={e => { setCurr(e.target.value); emitCpi(cpi, e.target.value); }}>
+                {["USD","GBP","EUR","JPY","AED","SAR"].map(c => <option key={c}>{c}</option>)}
+              </select>
+              <svg className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#9ca3af]" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </div>
+          </div>
+        </div>
+        <InlineHint type="CPI" secs={secs} opsChanges={opsChanges} isPreSales={isPreSales} hasDiffCapability={hasDiffCapability} />
+      </div>
+      <div className="border-t border-[#f0f2f5] pt-5 mt-5">
+        <SectionHead label="Additional Fees" />
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <FieldLabel>Translation / Localisation ($)</FieldLabel>
+              <input type="number" className={inputCls} placeholder="e.g. 1200" value={translation}
+                onChange={e => { setTr(e.target.value); emitFees(e.target.value,scripting,incentives,setup,dataProc,other); }} />
+            </div>
+            <div>
+              <FieldLabel>Scripting / Programming ($)</FieldLabel>
+              <input type="number" className={inputCls} placeholder="e.g. 800" value={scripting}
+                onChange={e => { setSc(e.target.value); emitFees(translation,e.target.value,incentives,setup,dataProc,other); }} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <FieldLabel>Incentives / Panel ($)</FieldLabel>
+              <input type="number" className={inputCls} placeholder="e.g. 500" value={incentives}
+                onChange={e => { setIn(e.target.value); emitFees(translation,scripting,e.target.value,setup,dataProc,other); }} />
+            </div>
+            <div>
+              <FieldLabel>Setup / Project Mgmt ($)</FieldLabel>
+              <input type="number" className={inputCls} placeholder="e.g. 400" value={setup}
+                onChange={e => { setSe(e.target.value); emitFees(translation,scripting,incentives,e.target.value,dataProc,other); }} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <FieldLabel>Data Processing / Coding ($)</FieldLabel>
+              <input type="number" className={inputCls} placeholder="e.g. 300" value={dataProc}
+                onChange={e => { setDp(e.target.value); emitFees(translation,scripting,incentives,setup,e.target.value,other); }} />
+            </div>
+            <div>
+              <FieldLabel>Other ($)</FieldLabel>
+              <input type="number" className={inputCls} placeholder="e.g. 0" value={other}
+                onChange={e => { setOt(e.target.value); emitFees(translation,scripting,incentives,setup,dataProc,e.target.value); }} />
+            </div>
+          </div>
+        </div>
+        <InlineHint type="Fees" secs={secs} opsChanges={opsChanges} isPreSales={isPreSales} hasDiffCapability={hasDiffCapability} />
+      </div>
+      <div className="border-t border-[#f0f2f5] pt-5 mt-5">
+        <SectionHead label="Totals & Margin" />
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <FieldLabel>Total Project Cost ($)</FieldLabel>
+            <input type="number" className={inputCls} placeholder="Auto-calculated" value={total}
+              onChange={e => { setTo(e.target.value); emitTotals(e.target.value, margin); }} />
+          </div>
+          <div>
+            <FieldLabel>Margin (%)</FieldLabel>
+            <input type="number" className={inputCls} placeholder="e.g. 30" value={margin}
+              onChange={e => { setMa(e.target.value); emitTotals(total, e.target.value); }} />
+          </div>
+        </div>
+        <InlineHint type="Totals" secs={secs} opsChanges={opsChanges} isPreSales={isPreSales} hasDiffCapability={hasDiffCapability} />
+      </div>
+      <div className="border-t border-[#f0f2f5] pt-5 mt-5">
+        <SectionHead label="Commercial Notes" />
+        <textarea className={textareaCls} placeholder="Pricing context, client discounts, special commercial terms…"
+          value={notes} onChange={e => setNo(e.target.value)} />
       </div>
     </div>
   );
@@ -983,18 +1184,7 @@ const EditDrawer = ({
   role?: AppRole;
   opsChanges?: Partial<Record<ComponentType, string>>;
 }) => {
-  const [showDiff, setShowDiff] = useState(false);
-
-  // Reset to edit mode when switching clubs; auto-jump to diff for pre-sales when ops changes exist
-  useEffect(() => {
-    const isDiffClub = clubId === "sample-execution" || clubId === "commercials";
-    if (!isDiffClub) { setShowDiff(false); return; }
-    const scs = scenario.sections ?? defaultSections();
-    const anyChange = Object.keys(opsChanges ?? {}).some(
-      k => (opsChanges as Record<string, string>)[k] !== scs[k as ComponentType]?.summary
-    );
-    setShowDiff(role === "pre-sales" && anyChange);
-  }, [clubId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // no diff-tab state; highlighting is inline
 
   const titles: Record<ClubId, string> = {
     "study-design":     "Study Design",
@@ -1011,7 +1201,6 @@ const EditDrawer = ({
 
   const isPreSales     = role !== "ops";
   const hasDiffCapability = clubId === "sample-execution" || clubId === "commercials";
-  const isOpsEditable  = !isPreSales && hasDiffCapability; // kept for footer/label compat
   const secs = scenario.sections ?? defaultSections();
 
   /* field definitions for diff panel */
@@ -1025,9 +1214,9 @@ const EditDrawer = ({
         ]
       : clubId === "commercials"
       ? [
-          { type: "Methodology",   label: "CPI / Cost Notes",   icon: "💰" },
-          { type: "Audience",      label: "Additional Fees",     icon: "📋" },
-          { type: "Incidence",     label: "Total & Margin",      icon: "📈" },
+          { type: "CPI",           label: "CPI / Cost Notes",   icon: "💰" },
+          { type: "Fees",          label: "Additional Fees",     icon: "📋" },
+          { type: "Totals",        label: "Total & Margin",      icon: "📈" },
         ]
       : [];
 
@@ -1053,142 +1242,24 @@ const EditDrawer = ({
         <div className="px-5 py-4 border-b border-[#e5e7eb] flex items-center justify-between flex-shrink-0 gap-3">
           <div className="min-w-0 flex-1">
             <p className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm">
-              {hasDiffCapability
-                ? isPreSales
-                  ? showDiff ? `Review Ops Changes — ${clubId ? titles[clubId] : ""}` : `Edit ${clubId ? titles[clubId] : ""}`
-                  : showDiff ? `Diff View — ${clubId ? titles[clubId] : ""}` : `Propose Changes — ${clubId ? titles[clubId] : ""}`
-                : `Edit ${clubId ? titles[clubId] : ""}`}
+              {isPreSales ? "Edit" : "Propose Changes"} — {clubId ? titles[clubId] : ""}
             </p>
             <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-0.5 truncate">{scenario.name}</p>
           </div>
-          {/* Diff / Edit toggle pill — clubs 2 & 3 for both roles */}
-          {hasDiffCapability && (
-            <div className="flex items-center flex-shrink-0 rounded-lg border border-[#e5e7eb] overflow-hidden bg-[#f8f9fb] p-0.5 gap-0.5">
-              <button
-                onClick={() => setShowDiff(false)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] [font-family:'Inter',Helvetica] font-medium transition-all ${!showDiff ? "bg-white shadow-sm text-[#111] border border-[#e5e7eb]" : "text-[#6b7280] hover:text-[#111]"}`}
-              >
-                <svg width="10" height="10" viewBox="0 0 14 14" fill="none"><path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                {isPreSales ? "Edit" : "Propose"}
-              </button>
-              <button
-                onClick={() => setShowDiff(true)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] [font-family:'Inter',Helvetica] font-medium transition-all ${showDiff ? "bg-white shadow-sm text-[#111] border border-[#e5e7eb]" : "text-[#6b7280] hover:text-[#111]"}`}
-              >
-                <svg width="10" height="10" viewBox="0 0 14 14" fill="none">
-                  <rect x="1" y="4" width="12" height="2" rx="1" fill="currentColor" opacity="0.35"/>
-                  <rect x="1" y="8" width="8" height="2" rx="1" fill="currentColor"/>
-                </svg>
-                {isPreSales ? "Ops Review" : "Diff"}
-                {hasDiffChanges && <span className="w-1.5 h-1.5 rounded-full bg-[#f59e0b] flex-shrink-0" />}
-              </button>
-            </div>
+          {/* Ops proposal mode badge */}
+          {!isPreSales && hasDiffCapability && (
+            <span className="flex-shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#ede9fe] border border-[#c4b5fd] text-[11px] [font-family:'Inter',Helvetica] font-medium text-[#5b21b6]">
+              <svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              Ops Proposal
+            </span>
           )}
           <button onClick={onClose} className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#f0f0f3] text-[#9ca3af] hover:text-[#111] transition-colors">
             <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
           </button>
         </div>
 
-        {/* ── Diff panel (clubs 2 & 3, both roles) ── */}
-        {hasDiffCapability && showDiff && (
-          <div className="flex-1 overflow-y-auto px-5 py-5 space-y-3">
-            {/* legend */}
-            <div className="flex items-center gap-4 px-3 py-2 bg-[#f8f9fb] border border-[#e5e7eb] rounded-lg mb-4">
-              <div className="flex items-center gap-1.5">
-                <span className="inline-block w-4 h-3 rounded bg-[#fef9c3] border border-[#fde68a]" />
-                <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280]">Removed (pre-sales)</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="inline-block w-4 h-3 rounded bg-[#dcfce7] border border-[#86efac]" />
-                <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280]">Added (ops proposed)</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="inline-block w-4 h-3 rounded bg-white border border-[#e5e7eb]" />
-                <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280]">Unchanged</span>
-              </div>
-            </div>
-
-            {diffFields.map(({ type, label, icon }) => {
-              const original = secs[type]?.summary;
-              const proposed = opsChanges?.[type];
-              const changed   = proposed !== undefined && proposed !== original;
-              const added     = !original && proposed;
-              const removed   = original && proposed === "";
-
-              return (
-                <div key={type} className={`rounded-xl border overflow-hidden ${changed ? "border-[#fde68a]" : "border-[#e5e7eb]"}`}>
-                  {/* field header */}
-                  <div className={`flex items-center gap-2 px-3.5 py-2 border-b ${changed ? "bg-[#fffbeb] border-[#fde68a]" : "bg-[#f8f9fb] border-[#e5e7eb]"}`}>
-                    <span className="text-sm">{icon}</span>
-                    <span className="[font-family:'Inter',Helvetica] font-semibold text-[11px] text-[#374151] uppercase tracking-wide flex-1">{label}</span>
-                    {changed && (
-                      <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#fef3c7] text-[#92400e] text-[10px] [font-family:'Inter',Helvetica] font-semibold">
-                        <svg width="8" height="8" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="#f59e0b" strokeWidth="1.2"/><path d="M5 3v2.5M5 7h.01" stroke="#f59e0b" strokeWidth="1.2" strokeLinecap="round"/></svg>
-                        Changed
-                      </span>
-                    )}
-                    {!changed && !original && !proposed && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#f3f4f6] text-[#9ca3af] text-[10px] [font-family:'Inter',Helvetica]">Empty</span>
-                    )}
-                  </div>
-
-                  {/* before row */}
-                  {(original || removed) && (
-                    <div className={`flex items-start gap-2.5 px-3.5 py-2.5 ${changed ? "bg-[#fef9c3]" : "bg-white"}`}>
-                      <span className={`flex-shrink-0 mt-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold [font-family:'Inter',Helvetica] ${changed ? "bg-[#fde68a] text-[#92400e]" : "bg-[#e5e7eb] text-[#6b7280]"}`}>
-                        {changed ? "–" : "="}
-                      </span>
-                      <p className={`[font-family:'Inter',Helvetica] text-[12px] leading-relaxed flex-1 ${changed ? "line-through text-[#b45309]" : "text-[#374151]"}`}>
-                        {original ?? <span className="italic text-[#9ca3af]">—</span>}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* after row — only if changed */}
-                  {changed && (
-                    <div className="flex items-start gap-2.5 px-3.5 py-2.5 bg-[#dcfce7] border-t border-[#86efac]">
-                      <span className="flex-shrink-0 mt-0.5 w-4 h-4 rounded-full bg-[#86efac] text-[#166534] flex items-center justify-center text-[9px] font-bold [font-family:'Inter',Helvetica]">+</span>
-                      <p className="[font-family:'Inter',Helvetica] text-[12px] text-[#166534] font-medium leading-relaxed flex-1">
-                        {proposed || <span className="italic text-[#9ca3af]">Cleared</span>}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* added from scratch */}
-                  {added && !original && (
-                    <div className="flex items-start gap-2.5 px-3.5 py-2.5 bg-[#dcfce7]">
-                      <span className="flex-shrink-0 mt-0.5 w-4 h-4 rounded-full bg-[#86efac] text-[#166534] flex items-center justify-center text-[9px] font-bold [font-family:'Inter',Helvetica]">+</span>
-                      <p className="[font-family:'Inter',Helvetica] text-[12px] text-[#166534] font-medium leading-relaxed flex-1">{proposed}</p>
-                    </div>
-                  )}
-
-                  {/* no data at all */}
-                  {!original && !proposed && (
-                    <div className="px-3.5 py-2.5 bg-white">
-                      <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#bfc4cc] italic">No value — switch to Edit to propose a change</p>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-
-            {diffFields.length === 0 && (
-              <div className="flex flex-col items-center py-16 text-center">
-                <p className="[font-family:'Inter',Helvetica] text-[13px] text-[#9ca3af]">No diff fields configured for this club.</p>
-              </div>
-            )}
-
-            {!hasDiffChanges && diffFields.length > 0 && (
-              <div className="flex items-center gap-2 px-4 py-3 bg-[#f0fdf4] border border-[#bbf7d0] rounded-xl mt-2">
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="#22c55e" strokeWidth="1.3"/><path d="M5 8l2 2 4-4" stroke="#22c55e" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                <p className="[font-family:'Inter',Helvetica] text-[12px] text-[#166534]">No changes proposed yet — switch to Edit to make suggestions.</p>
-              </div>
-            )}
-          </div>
-        )}
-
         {/* Drawer body — all 3 clubs always mounted; shown/hidden via class for state persistence */}
-        <div className={`flex-1 overflow-y-auto px-5 py-5 ${hasDiffCapability && showDiff ? "hidden" : ""}`}>
+        <div className="flex-1 overflow-y-auto px-5 py-5">
           {/* Study Design */}
           <div className={clubId === "study-design" ? "space-y-6" : "hidden"}>
             <Section label="Methodology & Mode">
@@ -1220,146 +1291,55 @@ const EditDrawer = ({
           <div className={clubId === "sample-execution" ? "space-y-6" : "hidden"}>
             <Section label="Sample & Completes">
               <SampleSection onChange={s => onSummaryChange("Sample", s)} seed={scenario.seed?.Sample} />
+              <InlineHint type="Sample" secs={secs} opsChanges={opsChanges} isPreSales={isPreSales} hasDiffCapability={hasDiffCapability} />
             </Section>
             <div className="border-t border-[#f0f2f5] pt-5">
               <Section label="Quota Builder">
                 <QuotaBuilderSection onChange={s => onSummaryChange("Quota Builder", s)} seed={scenario.seed?.["Quota Builder"]} />
+                <InlineHint type="Quota Builder" secs={secs} opsChanges={opsChanges} isPreSales={isPreSales} hasDiffCapability={hasDiffCapability} />
               </Section>
             </div>
             <div className="border-t border-[#f0f2f5] pt-5">
               <Section label="Timeline">
                 <TimelineSection onChange={s => onSummaryChange("Timeline", s)} seed={scenario.seed?.Timeline} />
+                <InlineHint type="Timeline" secs={secs} opsChanges={opsChanges} isPreSales={isPreSales} hasDiffCapability={hasDiffCapability} />
               </Section>
             </div>
             <div className="border-t border-[#f0f2f5] pt-5">
               <Section label="Feasibility">
                 <FeasibilitySection onChange={s => onSummaryChange("Feasibility", s)} seed={scenario.seed?.Feasibility} />
+                <InlineHint type="Feasibility" secs={secs} opsChanges={opsChanges} isPreSales={isPreSales} hasDiffCapability={hasDiffCapability} />
               </Section>
             </div>
           </div>
 
-          {/* Commercials */}
-          <div className={clubId === "commercials" ? "space-y-0" : "hidden"}>
-            <Section label="Cost Per Interview (CPI)">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <FieldLabel>CPI ($ per complete)</FieldLabel>
-                  <input type="number" className={inputCls} placeholder="e.g. 55" />
-                </div>
-                <div>
-                  <FieldLabel>Currency</FieldLabel>
-                  <div className="relative">
-                    <select className={`${inputCls} appearance-none pr-8 cursor-pointer`} defaultValue="USD">
-                      {["USD","GBP","EUR","JPY","AED","SAR"].map(c => <option key={c}>{c}</option>)}
-                    </select>
-                    <svg className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-[#9ca3af]" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  </div>
-                </div>
-              </div>
-            </Section>
-            <div className="border-t border-[#f0f2f5] pt-5 mt-5">
-              <Section label="Additional Fees">
-                <div className="space-y-3">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <FieldLabel>Translation / Localisation ($)</FieldLabel>
-                      <input type="number" className={inputCls} placeholder="e.g. 1200" />
-                    </div>
-                    <div>
-                      <FieldLabel>Scripting / Programming ($)</FieldLabel>
-                      <input type="number" className={inputCls} placeholder="e.g. 800" />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <FieldLabel>Incentives / Panel ($)</FieldLabel>
-                      <input type="number" className={inputCls} placeholder="e.g. 500" />
-                    </div>
-                    <div>
-                      <FieldLabel>Setup / Project Mgmt ($)</FieldLabel>
-                      <input type="number" className={inputCls} placeholder="e.g. 400" />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <FieldLabel>Data Processing / Coding ($)</FieldLabel>
-                      <input type="number" className={inputCls} placeholder="e.g. 300" />
-                    </div>
-                    <div>
-                      <FieldLabel>Other ($)</FieldLabel>
-                      <input type="number" className={inputCls} placeholder="e.g. 0" />
-                    </div>
-                  </div>
-                </div>
-              </Section>
-            </div>
-            <div className="border-t border-[#f0f2f5] pt-5 mt-5">
-              <Section label="Totals & Margin">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <FieldLabel>Total Project Cost ($)</FieldLabel>
-                    <input type="number" className={inputCls} placeholder="Auto-calculated" />
-                  </div>
-                  <div>
-                    <FieldLabel>Margin (%)</FieldLabel>
-                    <input type="number" className={inputCls} placeholder="e.g. 30" />
-                  </div>
-                </div>
-              </Section>
-            </div>
-            <div className="border-t border-[#f0f2f5] pt-5 mt-5">
-              <Section label="Commercial Notes">
-                <textarea className={textareaCls} placeholder="Pricing context, client discounts, special commercial terms…" />
-              </Section>
-            </div>
-          </div>
+          {/* Commercials — wired to data model via onSummaryChange */}
+          <CommercialsSections
+            clubId={clubId}
+            secs={secs}
+            opsChanges={opsChanges}
+            isPreSales={isPreSales}
+            hasDiffCapability={hasDiffCapability}
+            onSummaryChange={onSummaryChange}
+          />
         </div>
 
         {/* Drawer footer */}
         <div className="px-5 py-4 border-t border-[#e5e7eb] flex items-center justify-between gap-2 flex-shrink-0">
-          {/* Left: change count label */}
-          {hasDiffCapability && showDiff ? (
-            <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
-              {hasDiffChanges
-                ? `${diffFields.filter(f => opsChanges?.[f.type] !== undefined && opsChanges?.[f.type] !== secs[f.type]?.summary).length} change${diffFields.filter(f => opsChanges?.[f.type] !== undefined && opsChanges?.[f.type] !== secs[f.type]?.summary).length !== 1 ? "s" : ""} proposed by Ops`
-                : "No Ops changes yet"}
-            </p>
-          ) : (
-            <span />
-          )}
-
+          <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
+            {hasDiffCapability && hasDiffChanges
+              ? `${diffFields.filter(f => opsChanges?.[f.type] !== undefined && opsChanges?.[f.type] !== secs[f.type]?.summary).length} change${diffFields.filter(f => opsChanges?.[f.type] !== undefined && opsChanges?.[f.type] !== secs[f.type]?.summary).length !== 1 ? "s" : ""} proposed`
+              : ""}
+          </span>
           <div className="flex items-center gap-2">
-            {/* Pre-sales in diff mode: Accept All / Reject All */}
-            {isPreSales && showDiff && hasDiffCapability && hasDiffChanges && (
-              <>
-                <button onClick={onClose}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#fca5a5] text-[#dc2626] hover:bg-[#fef2f2] transition-colors">
-                  <svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M2 2l8 8M10 2L2 10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>
-                  Reject All
-                </button>
-                <button onClick={onClose}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#16a34a] hover:bg-[#15803d] text-white transition-colors">
-                  <svg width="9" height="9" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  Accept All
-                </button>
-              </>
-            )}
-
-            {/* Cancel / Close */}
             <button onClick={onClose} className="px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
-              {hasDiffCapability && showDiff ? "Close" : "Cancel"}
+              Cancel
             </button>
-
-            {/* Save — only in edit mode */}
-            {!(hasDiffCapability && showDiff) && (
-              <button
-                onClick={onClose}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors"
-              >
-                <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                {isOpsEditable ? "Save Proposal" : "Save & Close"}
-              </button>
-            )}
+            <button onClick={onClose}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors">
+              <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              {!isPreSales && hasDiffCapability ? "Save Proposal" : "Save & Close"}
+            </button>
           </div>
         </div>
       </div>
@@ -1735,7 +1715,7 @@ const RFP_SCENARIOS_MAP: Record<string, Scenario[]> = {
         "LOI":           "12–15 min · EN + AR",
         "Geography":     "KSA, MENA, Europe, North America, APAC (20+ markets)",
         "Quota Builder": "8 rows · KSA ≥250 · Founders ≈200 · Investors ≈200",
-        "Sample":        "n = 500 total",
+        "Sample":        "n = 500 completes",
         "Timeline":      "15 business days",
         "Feasibility":   "Good depth in MENA; APAC may need extension",
       }),
