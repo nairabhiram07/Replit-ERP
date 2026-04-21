@@ -1,4 +1,4 @@
-import { useState, useRef, ReactNode } from "react";
+import { useState, useRef, useEffect, ReactNode } from "react";
 import { useLocation } from "wouter";
 import { RFQOpsView } from "./RFQOpsView";
 
@@ -974,13 +974,20 @@ const ClubCard = ({
 
 /* ─── Edit Drawer ─── */
 const EditDrawer = ({
-  clubId, scenario, onSummaryChange, onClose,
+  clubId, scenario, onSummaryChange, onClose, role, opsChanges,
 }: {
   clubId: ClubId | null;
   scenario: Scenario;
   onSummaryChange: (type: ComponentType, s: string) => void;
   onClose: () => void;
+  role?: AppRole;
+  opsChanges?: Partial<Record<ComponentType, string>>;
 }) => {
+  const [showDiff, setShowDiff] = useState(false);
+
+  // Reset to edit mode whenever a different club is opened
+  useEffect(() => { setShowDiff(false); }, [clubId]);
+
   const titles: Record<ClubId, string> = {
     "study-design":     "Study Design",
     "sample-execution": "Sample & Execution",
@@ -993,6 +1000,32 @@ const EditDrawer = ({
       {children}
     </div>
   );
+
+  const isOpsEditable = role === "ops" && (clubId === "sample-execution" || clubId === "commercials");
+  const secs = scenario.sections ?? defaultSections();
+
+  /* field definitions for diff panel */
+  const diffFields: { type: ComponentType; label: string; icon: string }[] =
+    clubId === "sample-execution"
+      ? [
+          { type: "Sample",        label: "Sample & Completes", icon: "🔢" },
+          { type: "Quota Builder", label: "Quota Builder",      icon: "📊" },
+          { type: "Timeline",      label: "Timeline",           icon: "📅" },
+          { type: "Feasibility",   label: "Feasibility",        icon: "✅" },
+        ]
+      : clubId === "commercials"
+      ? [
+          { type: "Methodology",   label: "CPI / Cost Notes",   icon: "💰" },
+          { type: "Audience",      label: "Additional Fees",     icon: "📋" },
+          { type: "Incidence",     label: "Total & Margin",      icon: "📈" },
+        ]
+      : [];
+
+  const hasDiffChanges = diffFields.some(f => {
+    const orig = secs[f.type]?.summary;
+    const prop = opsChanges?.[f.type];
+    return prop !== undefined && prop !== orig;
+  });
 
   return (
     <>
@@ -1007,20 +1040,141 @@ const EditDrawer = ({
         style={{ transform: clubId ? "translateX(0)" : "translateX(100%)" }}
       >
         {/* Drawer header */}
-        <div className="px-5 py-4 border-b border-[#e5e7eb] flex items-center justify-between flex-shrink-0">
-          <div className="min-w-0">
+        <div className="px-5 py-4 border-b border-[#e5e7eb] flex items-center justify-between flex-shrink-0 gap-3">
+          <div className="min-w-0 flex-1">
             <p className="[font-family:'Inter',Helvetica] font-bold text-[#111] text-sm">
-              Edit {clubId ? titles[clubId] : ""}
+              {isOpsEditable ? (showDiff ? "Diff View — " : "Propose Changes — ") : "Edit "}{clubId ? titles[clubId] : ""}
             </p>
             <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af] mt-0.5 truncate">{scenario.name}</p>
           </div>
-          <button onClick={onClose} className="ml-3 flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#f0f0f3] text-[#9ca3af] hover:text-[#111] transition-colors">
+          {/* Diff / Edit toggle pill — ops only, clubs 2 & 3 */}
+          {isOpsEditable && (
+            <div className="flex items-center flex-shrink-0 rounded-lg border border-[#e5e7eb] overflow-hidden bg-[#f8f9fb] p-0.5 gap-0.5">
+              <button
+                onClick={() => setShowDiff(false)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] [font-family:'Inter',Helvetica] font-medium transition-all ${!showDiff ? "bg-white shadow-sm text-[#111] border border-[#e5e7eb]" : "text-[#6b7280] hover:text-[#111]"}`}
+              >
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none"><path d="M9.5 2.5l2 2L4 12H2v-2L9.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                Edit
+              </button>
+              <button
+                onClick={() => setShowDiff(true)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] [font-family:'Inter',Helvetica] font-medium transition-all ${showDiff ? "bg-white shadow-sm text-[#111] border border-[#e5e7eb]" : "text-[#6b7280] hover:text-[#111]"}`}
+              >
+                <svg width="10" height="10" viewBox="0 0 14 14" fill="none">
+                  <rect x="1" y="4" width="12" height="2" rx="1" fill="currentColor" opacity="0.35"/>
+                  <rect x="1" y="8" width="8" height="2" rx="1" fill="currentColor"/>
+                </svg>
+                Diff
+                {hasDiffChanges && <span className="w-1.5 h-1.5 rounded-full bg-[#f59e0b] flex-shrink-0" />}
+              </button>
+            </div>
+          )}
+          <button onClick={onClose} className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#f0f0f3] text-[#9ca3af] hover:text-[#111] transition-colors">
             <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
           </button>
         </div>
 
+        {/* ── Diff panel (ops view, clubs 2 & 3) ── */}
+        {isOpsEditable && showDiff && (
+          <div className="flex-1 overflow-y-auto px-5 py-5 space-y-3">
+            {/* legend */}
+            <div className="flex items-center gap-4 px-3 py-2 bg-[#f8f9fb] border border-[#e5e7eb] rounded-lg mb-4">
+              <div className="flex items-center gap-1.5">
+                <span className="inline-block w-4 h-3 rounded bg-[#fef9c3] border border-[#fde68a]" />
+                <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280]">Removed (pre-sales)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="inline-block w-4 h-3 rounded bg-[#dcfce7] border border-[#86efac]" />
+                <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280]">Added (ops proposed)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="inline-block w-4 h-3 rounded bg-white border border-[#e5e7eb]" />
+                <span className="[font-family:'Inter',Helvetica] text-[11px] text-[#6b7280]">Unchanged</span>
+              </div>
+            </div>
+
+            {diffFields.map(({ type, label, icon }) => {
+              const original = secs[type]?.summary;
+              const proposed = opsChanges?.[type];
+              const changed   = proposed !== undefined && proposed !== original;
+              const added     = !original && proposed;
+              const removed   = original && proposed === "";
+
+              return (
+                <div key={type} className={`rounded-xl border overflow-hidden ${changed ? "border-[#fde68a]" : "border-[#e5e7eb]"}`}>
+                  {/* field header */}
+                  <div className={`flex items-center gap-2 px-3.5 py-2 border-b ${changed ? "bg-[#fffbeb] border-[#fde68a]" : "bg-[#f8f9fb] border-[#e5e7eb]"}`}>
+                    <span className="text-sm">{icon}</span>
+                    <span className="[font-family:'Inter',Helvetica] font-semibold text-[11px] text-[#374151] uppercase tracking-wide flex-1">{label}</span>
+                    {changed && (
+                      <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#fef3c7] text-[#92400e] text-[10px] [font-family:'Inter',Helvetica] font-semibold">
+                        <svg width="8" height="8" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="#f59e0b" strokeWidth="1.2"/><path d="M5 3v2.5M5 7h.01" stroke="#f59e0b" strokeWidth="1.2" strokeLinecap="round"/></svg>
+                        Changed
+                      </span>
+                    )}
+                    {!changed && !original && !proposed && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#f3f4f6] text-[#9ca3af] text-[10px] [font-family:'Inter',Helvetica]">Empty</span>
+                    )}
+                  </div>
+
+                  {/* before row */}
+                  {(original || removed) && (
+                    <div className={`flex items-start gap-2.5 px-3.5 py-2.5 ${changed ? "bg-[#fef9c3]" : "bg-white"}`}>
+                      <span className={`flex-shrink-0 mt-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold [font-family:'Inter',Helvetica] ${changed ? "bg-[#fde68a] text-[#92400e]" : "bg-[#e5e7eb] text-[#6b7280]"}`}>
+                        {changed ? "–" : "="}
+                      </span>
+                      <p className={`[font-family:'Inter',Helvetica] text-[12px] leading-relaxed flex-1 ${changed ? "line-through text-[#b45309]" : "text-[#374151]"}`}>
+                        {original ?? <span className="italic text-[#9ca3af]">—</span>}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* after row — only if changed */}
+                  {changed && (
+                    <div className="flex items-start gap-2.5 px-3.5 py-2.5 bg-[#dcfce7] border-t border-[#86efac]">
+                      <span className="flex-shrink-0 mt-0.5 w-4 h-4 rounded-full bg-[#86efac] text-[#166534] flex items-center justify-center text-[9px] font-bold [font-family:'Inter',Helvetica]">+</span>
+                      <p className="[font-family:'Inter',Helvetica] text-[12px] text-[#166534] font-medium leading-relaxed flex-1">
+                        {proposed || <span className="italic text-[#9ca3af]">Cleared</span>}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* added from scratch */}
+                  {added && !original && (
+                    <div className="flex items-start gap-2.5 px-3.5 py-2.5 bg-[#dcfce7]">
+                      <span className="flex-shrink-0 mt-0.5 w-4 h-4 rounded-full bg-[#86efac] text-[#166534] flex items-center justify-center text-[9px] font-bold [font-family:'Inter',Helvetica]">+</span>
+                      <p className="[font-family:'Inter',Helvetica] text-[12px] text-[#166534] font-medium leading-relaxed flex-1">{proposed}</p>
+                    </div>
+                  )}
+
+                  {/* no data at all */}
+                  {!original && !proposed && (
+                    <div className="px-3.5 py-2.5 bg-white">
+                      <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#bfc4cc] italic">No value — switch to Edit to propose a change</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {diffFields.length === 0 && (
+              <div className="flex flex-col items-center py-16 text-center">
+                <p className="[font-family:'Inter',Helvetica] text-[13px] text-[#9ca3af]">No diff fields configured for this club.</p>
+              </div>
+            )}
+
+            {!hasDiffChanges && diffFields.length > 0 && (
+              <div className="flex items-center gap-2 px-4 py-3 bg-[#f0fdf4] border border-[#bbf7d0] rounded-xl mt-2">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="#22c55e" strokeWidth="1.3"/><path d="M5 8l2 2 4-4" stroke="#22c55e" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                <p className="[font-family:'Inter',Helvetica] text-[12px] text-[#166534]">No changes proposed yet — switch to Edit to make suggestions.</p>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Drawer body — all 3 clubs always mounted; shown/hidden via class for state persistence */}
-        <div className="flex-1 overflow-y-auto px-5 py-5">
+        <div className={`flex-1 overflow-y-auto px-5 py-5 ${isOpsEditable && showDiff ? "hidden" : ""}`}>
           {/* Study Design */}
           <div className={clubId === "study-design" ? "space-y-6" : "hidden"}>
             <Section label="Methodology & Mode">
@@ -1148,17 +1302,30 @@ const EditDrawer = ({
         </div>
 
         {/* Drawer footer */}
-        <div className="px-5 py-4 border-t border-[#e5e7eb] flex items-center justify-end gap-2 flex-shrink-0">
-          <button onClick={onClose} className="px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
-            Cancel
-          </button>
-          <button
-            onClick={onClose}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors"
-          >
-            <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            Save & Close
-          </button>
+        <div className="px-5 py-4 border-t border-[#e5e7eb] flex items-center justify-between gap-2 flex-shrink-0">
+          {isOpsEditable && showDiff ? (
+            <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#9ca3af]">
+              {hasDiffChanges
+                ? `${diffFields.filter(f => opsChanges?.[f.type] !== undefined && opsChanges?.[f.type] !== secs[f.type]?.summary).length} change${diffFields.filter(f => opsChanges?.[f.type] !== undefined && opsChanges?.[f.type] !== secs[f.type]?.summary).length !== 1 ? "s" : ""} proposed`
+                : "No changes proposed yet"}
+            </p>
+          ) : (
+            <span />
+          )}
+          <div className="flex items-center gap-2">
+            <button onClick={onClose} className="px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
+              {isOpsEditable && showDiff ? "Close" : "Cancel"}
+            </button>
+            {(!isOpsEditable || !showDiff) && (
+              <button
+                onClick={onClose}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors"
+              >
+                <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                {isOpsEditable ? "Save Proposal" : "Save & Close"}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </>
@@ -1393,6 +1560,8 @@ const ScenarioCard = ({
         scenario={scenario}
         onSummaryChange={handleSummaryChange}
         onClose={() => setDrawerClub(null)}
+        role={role}
+        opsChanges={opsChanges}
       />
 
       {showSendModal && (
