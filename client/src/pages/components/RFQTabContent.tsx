@@ -4,7 +4,7 @@ import { RFQOpsView } from "./RFQOpsView";
 
 /* ─── Types ─── */
 type VersionStatus = "Draft" | "Sent to Ops" | "Under Review" | "Changes Suggested" | "Finalized" | "Sent to Client";
-type ScenarioStatus = "Draft" | "Sent to Ops" | "Reviewed" | "Needs Changes";
+type ScenarioStatus = "Draft" | "Sent to Ops" | "Ops Responded" | "Reviewed" | "Needs Changes";
 type Methodology = "CATI" | "CAPI" | "CAWI" | null;
 type ComponentType = "Audience" | "Incidence" | "Methodology" | "LOI" | "Geography" | "Quota Builder" | "Sample" | "Timeline" | "Feasibility" | "CPI" | "Fees" | "Totals";
 
@@ -26,6 +26,7 @@ interface Scenario {
   methodology: Methodology;
   expanded: boolean;
   sentToOps: boolean;
+  submittedOpsChanges?: Partial<Record<ComponentType, string>>;
   assignedOps: OpsUser[];
   sections: Record<ComponentType, ScenarioSection>;
   seed?: ScenarioSeed;
@@ -132,9 +133,10 @@ const versionColors: Record<VersionStatus, { bg: string; text: string; dot: stri
   "Sent to Client":    { bg: "#f0fdf4", text: "#14532d", dot: "#16a34a" },
 };
 const scenarioStatusColors: Record<ScenarioStatus, { bg: string; text: string; dot: string }> = {
-  "Draft":       { bg: "#f1f2f5", text: "#4b5563",  dot: "#9ca3af" },
-  "Sent to Ops": { bg: "#dbeafe", text: "#1e40af",  dot: "#3b82f6" },
-  "Reviewed":    { bg: "#dcfce7", text: "#166534",  dot: "#22c55e" },
+  "Draft":         { bg: "#f1f2f5", text: "#4b5563",  dot: "#9ca3af" },
+  "Sent to Ops":   { bg: "#dbeafe", text: "#1e40af",  dot: "#3b82f6" },
+  "Ops Responded": { bg: "#faf5ff", text: "#6100ff",  dot: "#6100ff" },
+  "Reviewed":      { bg: "#dcfce7", text: "#166534",  dot: "#22c55e" },
   "Needs Changes":{ bg: "#fef3c7", text: "#92400e", dot: "#f59e0b" },
 };
 
@@ -1183,12 +1185,13 @@ const DrawerSection = ({ label, children }: { label: string; children: ReactNode
 
 /* ─── Edit Drawer ─── */
 const EditDrawer = ({
-  clubId, scenario, onSummaryChange, onClose, role, opsChanges,
+  clubId, scenario, onSummaryChange, onClose, onSaveProposal, role, opsChanges,
 }: {
   clubId: ClubId | null;
   scenario: Scenario;
   onSummaryChange: (type: ComponentType, s: string) => void;
   onClose: () => void;
+  onSaveProposal?: () => void;
   role?: AppRole;
   opsChanges?: Partial<Record<ComponentType, string>>;
 }) => {
@@ -1336,10 +1339,17 @@ const EditDrawer = ({
             <button onClick={onClose} className="px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-medium border border-[#dcdfe6] text-[#111] hover:bg-[#f8f9fb] transition-colors">
               Cancel
             </button>
-            <button onClick={onClose}
+            <button
+              onClick={() => {
+                if (!isPreSales && hasDiffCapability && onSaveProposal) {
+                  onSaveProposal();
+                } else {
+                  onClose();
+                }
+              }}
               className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs [font-family:'Inter',Helvetica] font-semibold bg-[#6100ff] hover:bg-[#4b00cc] text-white transition-colors">
               <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              {!isPreSales && hasDiffCapability ? "Save Proposal" : "Save & Close"}
+              {!isPreSales && hasDiffCapability ? "Submit Proposal" : "Save & Close"}
             </button>
           </div>
         </div>
@@ -1461,12 +1471,23 @@ const ScenarioCard = ({
   const completedCount = ALL_COMP_TYPES.filter(t => secs[t]?.summary).length;
   const opsChangeCount = Object.keys(opsChanges).filter(k => opsChanges[k as ComponentType] !== secs[k as ComponentType]?.summary).length;
 
+  // What the ClubCards / EditDrawer show for the diff highlights
+  // Ops sees their own in-progress draft; pre-sales sees committed ops changes
+  const visibleOpsChanges = role === "ops" ? opsChanges : (scenario.submittedOpsChanges ?? {});
+  const hasOpsProposal = role !== "ops" && Object.keys(scenario.submittedOpsChanges ?? {}).length > 0;
+
   const handleSummaryChange = (type: ComponentType, summary: string) => {
     if (role === "ops" && (drawerClub === "sample-execution" || drawerClub === "commercials")) {
       setOpsChanges(prev => ({ ...prev, [type]: summary }));
     } else {
       onSummaryChange(type, summary);
     }
+  };
+
+  const handleSubmitProposal = () => {
+    onUpdateScenario({ submittedOpsChanges: { ...(scenario.submittedOpsChanges ?? {}), ...opsChanges }, status: "Ops Responded" });
+    setOpsChanges({});
+    setDrawerClub(null);
   };
 
   return (
@@ -1565,16 +1586,24 @@ const ScenarioCard = ({
       {/* Scenario body — 3 club cards */}
       {scenario.expanded && (
         <div className="p-4 bg-[#fafbfc]">
+          {/* Ops: in-progress draft banner */}
           {role === "ops" && opsChangeCount > 0 && (
             <div className="flex items-center gap-2 mb-3 px-3 py-2 bg-[#fffbeb] border border-[#fde68a] rounded-lg">
               <span className="w-2 h-2 rounded-full bg-[#f59e0b] flex-shrink-0" />
-              <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#92400e] font-medium">{opsChangeCount} field{opsChangeCount !== 1 ? "s" : ""} changed — changes shown inline below</p>
+              <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#92400e] font-medium">{opsChangeCount} field{opsChangeCount !== 1 ? "s" : ""} changed — open a club to submit</p>
+            </div>
+          )}
+          {/* Pre-sales: Ops has submitted a proposal */}
+          {hasOpsProposal && (
+            <div className="flex items-center gap-2 mb-3 px-3 py-2 bg-[#faf5ff] border border-[#e0d4ff] rounded-lg">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" className="flex-shrink-0"><path d="M8 1l1.8 3.6 4 .6-2.9 2.8.7 4L8 10l-3.6 1.9.7-4L2.2 5.2l4-.6L8 1z" stroke="#6100ff" strokeWidth="1.3" strokeLinejoin="round"/></svg>
+              <p className="[font-family:'Inter',Helvetica] text-[11px] text-[#6100ff] font-medium">Ops has proposed changes — highlighted below in each club card</p>
             </div>
           )}
           <div className="grid grid-cols-3 gap-3">
-            <ClubCard clubId="study-design"     scenario={scenario} role={role} onEdit={setDrawerClub} opsChanges={opsChanges} />
-            <ClubCard clubId="sample-execution" scenario={scenario} role={role} onEdit={setDrawerClub} opsChanges={opsChanges} />
-            <ClubCard clubId="commercials"      scenario={scenario} role={role} onEdit={setDrawerClub} opsChanges={opsChanges} />
+            <ClubCard clubId="study-design"     scenario={scenario} role={role} onEdit={setDrawerClub} opsChanges={visibleOpsChanges} />
+            <ClubCard clubId="sample-execution" scenario={scenario} role={role} onEdit={setDrawerClub} opsChanges={visibleOpsChanges} />
+            <ClubCard clubId="commercials"      scenario={scenario} role={role} onEdit={setDrawerClub} opsChanges={visibleOpsChanges} />
           </div>
         </div>
       )}
@@ -1585,8 +1614,9 @@ const ScenarioCard = ({
         scenario={scenario}
         onSummaryChange={handleSummaryChange}
         onClose={() => setDrawerClub(null)}
+        onSaveProposal={role === "ops" ? handleSubmitProposal : undefined}
         role={role}
-        opsChanges={opsChanges}
+        opsChanges={visibleOpsChanges}
       />
 
       {showSendModal && (
